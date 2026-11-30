@@ -1026,20 +1026,13 @@ function PerfilMonitor() {
                                 className="perfil-monitor-aula-resumo"
                                 onClick={(event) => {
                                   event.stopPropagation();
-
-                                  if (ehDonoDoPerfil) {
-                                    iniciarEdicao(aula, event);
-                                  } else {
-                                    abrirDetalhesAula(aula);
-                                  }
+                                  abrirDetalhesAula(aula);
                                 }}
                               >
                                 <span>{aula.hora}</span>
                                 <small>{aula.titulo}</small>
                                 <span className="perfil-monitor-aula-abrir">
-                                  {ehDonoDoPerfil
-                                    ? "Abrir para editar"
-                                    : "Ver detalhes"}
+                                  Ver detalhes
                                 </span>
                               </button>
 

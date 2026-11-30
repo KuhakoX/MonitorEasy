@@ -216,12 +216,13 @@
 
 .perfil-monitor-aula-acoes {
   display: flex;
+  justify-content: center;
   gap: 6px;
   margin-top: 8px;
 }
 
 .perfil-monitor-aula-acoes button {
-  flex: 1;
+  flex: 0 1 90px;
   padding: 6px 4px;
   border: 1px solid #bbf7d0;
   border-radius: 7px;
@@ -326,6 +327,7 @@
   border-radius: 10px;
   padding: 8px;
   margin-top: 8px;
+  text-align: center;
 }
 
 .perfil-monitor-aula-resumo {
@@ -335,7 +337,7 @@
   border: 0;
   background: transparent;
   color: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 
