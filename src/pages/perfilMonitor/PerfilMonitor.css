@@ -13,6 +13,7 @@
   align-items: center;
   justify-content: space-between;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  animation: motion-fade 420ms var(--motion-ease) both;
 }
 
 .perfil-monitor-header h1 {
@@ -38,6 +39,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 50px 24px;
+  animation: motion-fade 360ms ease both;
 }
 
 .perfil-monitor-feedback {
@@ -48,6 +50,7 @@
   font-size: 16px;
   padding: 24px;
   text-align: center;
+  animation: motion-enter 300ms var(--motion-ease) both;
 }
 
 .perfil-monitor-feedback p {
@@ -80,6 +83,7 @@
   align-items: center;
   box-shadow: 0 10px 30px rgba(22, 163, 74, 0.12);
   margin-bottom: 35px;
+  animation: motion-enter 440ms var(--motion-ease) both;
 }
 
 .perfil-monitor-avatar {
@@ -94,6 +98,7 @@
   font-size: 42px;
   font-weight: bold;
   flex-shrink: 0;
+  animation: motion-pop 420ms var(--motion-ease) 100ms both;
 }
 
 .perfil-monitor-info h2 {
@@ -135,6 +140,7 @@
   border: 1px solid #dcfce7;
   border-radius: 14px;
   background: #eaf8ef;
+  animation: motion-enter 380ms var(--motion-ease) 80ms both;
 }
 
 .perfil-monitor-tab {
@@ -163,6 +169,7 @@
 
 .perfil-monitor-tabpanel {
   min-width: 0;
+  animation: motion-enter 360ms var(--motion-ease) both;
 }
 
 .perfil-monitor-tabpanel[hidden] {
@@ -175,6 +182,7 @@
   border-radius: 20px;
   padding: 26px;
   box-shadow: 0 10px 30px rgba(22, 163, 74, 0.12);
+  animation: motion-enter 400ms var(--motion-ease) both;
 }
 
 .perfil-monitor-create-button {
@@ -295,7 +303,10 @@
   border: 1px solid #dcfce7;
   border-radius: 14px;
   padding: 10px;
-  transition: 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    transform var(--motion-fast) var(--motion-ease);
 }
 
 .perfil-monitor-day strong {
@@ -377,6 +388,7 @@
   padding: 20px;
   overflow-y: auto;
   background: rgba(15, 23, 42, 0.62);
+  animation: motion-fade 180ms ease both;
 }
 
 .perfil-monitor-modal {
@@ -388,6 +400,7 @@
   border-radius: 18px;
   background: #ffffff;
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+  animation: motion-pop 220ms var(--motion-ease) both;
 }
 
 .perfil-monitor-modal-header {
@@ -563,6 +576,7 @@
   border-radius: 20px;
   background: #ffffff;
   box-shadow: 0 10px 30px rgba(22, 163, 74, 0.12);
+  animation: motion-enter 400ms var(--motion-ease) both;
 }
 
 .perfil-monitor-conteudo-heading {
@@ -630,6 +644,22 @@
   border: 1px solid #dcfce7;
   border-radius: 12px;
   background: #f9fffb;
+  animation: motion-enter 320ms var(--motion-ease) both;
+}
+
+.perfil-monitor-material-item:nth-child(2),
+.perfil-monitor-avaliacao-item:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.perfil-monitor-material-item:nth-child(3),
+.perfil-monitor-avaliacao-item:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.perfil-monitor-material-item:nth-child(4),
+.perfil-monitor-avaliacao-item:nth-child(4) {
+  animation-delay: 150ms;
 }
 
 .perfil-monitor-material-item {
@@ -714,6 +744,26 @@
 .perfil-monitor-avaliacao-acoes {
   justify-content: flex-end;
   margin-top: 10px;
+}
+
+.perfil-monitor-page button:not(:disabled) {
+  transition:
+    background-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--motion-ease);
+}
+
+.perfil-monitor-page button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.perfil-monitor-page button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.perfil-monitor-tabs .perfil-monitor-tab[aria-selected="true"]:hover {
+  transform: none;
 }
 
 @media (max-width: 700px) {

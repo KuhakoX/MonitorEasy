@@ -6,6 +6,7 @@
   align-items: center;
   justify-content: space-between;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  animation: motion-fade 420ms var(--motion-ease) both;
 }
 
 .header-brand {
@@ -46,12 +47,22 @@
   margin-right: 10%;
   min-height: 46px;
   padding: 12px 28px;
-  transition: 0.3s;
+  transition:
+    background-color 0.3s,
+    transform var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
 }
 
 .header-login-button:hover,
 .header-user-button:hover {
   background: #107D68;
+  box-shadow: 0 6px 16px rgba(16, 125, 104, 0.2);
+  transform: translateY(-2px);
+}
+
+.header-login-button:active,
+.header-user-button:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .header-user-button {
@@ -98,6 +109,8 @@
   right: 0;
   top: calc(100% + 8px);
   z-index: 20;
+  animation: motion-pop 180ms var(--motion-ease) both;
+  transform-origin: top right;
 }
 
 .header-user-dropdown button {
@@ -111,10 +124,14 @@
   font-weight: 700;
   padding: 10px 12px;
   text-align: left;
+  transition:
+    background-color var(--motion-fast) ease,
+    padding-left var(--motion-fast) ease;
 }
 
 .header-user-dropdown button:hover {
   background: #ecfdf5;
+  padding-left: 16px;
 }
 
 @media (max-width: 768px) {

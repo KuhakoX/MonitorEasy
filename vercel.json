@@ -4,6 +4,10 @@
     {
       "source": "/api/:path*",
       "destination": "/api/index?__route=:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }

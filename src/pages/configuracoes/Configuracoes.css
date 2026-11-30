@@ -14,6 +14,7 @@
 
 .configuracoes-heading {
   margin-bottom: 28px;
+  animation: motion-enter 420ms var(--motion-ease) both;
 }
 
 .configuracoes-eyebrow {
@@ -45,6 +46,7 @@
   border-radius: 16px;
   box-shadow: 0 12px 32px rgba(22, 163, 74, 0.1);
   padding: 32px;
+  animation: motion-enter 460ms var(--motion-ease) 70ms both;
 }
 
 .configuracoes-card-heading {
@@ -108,6 +110,9 @@
   outline: none;
   padding: 11px 13px;
   width: 100%;
+  transition:
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease;
 }
 
 .configuracoes-field textarea {
@@ -162,6 +167,9 @@
   min-height: 44px;
   padding: 0 18px;
   width: fit-content;
+  transition:
+    background-color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--motion-ease);
 }
 
 .configuracoes-password-toggle:hover,
@@ -199,6 +207,10 @@
   font-weight: 700;
   padding: 0 18px;
   white-space: nowrap;
+  transition:
+    background-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) var(--motion-ease);
 }
 
 .configuracoes-add-materia button:hover,
@@ -230,6 +242,7 @@
   font-weight: 600;
   gap: 7px;
   padding: 5px 7px 5px 12px;
+  animation: motion-pop 220ms var(--motion-ease) both;
 }
 
 .configuracoes-materia button {
@@ -254,6 +267,7 @@
   line-height: 1.5;
   margin: 18px 0;
   padding: 12px 14px;
+  animation: motion-enter 260ms var(--motion-ease) both;
 }
 
 .configuracoes-erro {
@@ -282,6 +296,21 @@
 .configuracoes-save:disabled {
   cursor: not-allowed;
   opacity: 0.7;
+}
+
+.configuracoes-add-materia button:hover,
+.configuracoes-save:not(:disabled):hover,
+.configuracoes-password-toggle:hover,
+.configuracoes-password-cancel:hover {
+  box-shadow: 0 5px 14px rgba(16, 125, 104, 0.16);
+  transform: translateY(-1px);
+}
+
+.configuracoes-add-materia button:active,
+.configuracoes-save:not(:disabled):active,
+.configuracoes-password-toggle:active,
+.configuracoes-password-cancel:active {
+  transform: scale(0.98);
 }
 
 @media (max-width: 640px) {
