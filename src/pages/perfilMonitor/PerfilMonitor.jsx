@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "../../components/Header";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
+import { invalidarUsuarioLocalSeSessaoExpirada } from "../../lib/session";
 import "./PerfilMonitor.css";
 
 const TIPOS_ARQUIVO_POR_EXTENSAO = {
@@ -42,6 +43,43 @@ function formatarTamanhoArquivo(bytes) {
     : `${(tamanho / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function ehImagemMaterial(material) {
+  return typeof material?.contentType === "string" &&
+    material.contentType.startsWith("image/");
+}
+
+function IconeArquivoMural({ contentType }) {
+  const ehImagem = contentType?.startsWith("image/");
+  const ehPdf = contentType === "application/pdf";
+  const rotulo = ehPdf ? "PDF" : ehImagem ? "Imagem" : "Arquivo";
+
+  return (
+    <span
+      className={`perfil-monitor-arquivo-icone ${
+        ehPdf ? "pdf" : ehImagem ? "imagem" : "documento"
+      }`}
+      role="img"
+      aria-label={`Arquivo ${rotulo}`}
+    >
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        {ehImagem ? (
+          <>
+            <rect x="3" y="3" width="26" height="26" rx="4" />
+            <circle cx="11" cy="11" r="2" />
+            <path d="m5 24 7-7 5 5 4-4 6 6" />
+          </>
+        ) : (
+          <>
+            <path d="M7 2.5h12l7 7v20H7z" />
+            <path d="M19 3v7h7M11 17h11M11 22h11" />
+          </>
+        )}
+      </svg>
+      <span>{rotulo}</span>
+    </span>
+  );
+}
+
 const ABAS_PERFIL = [
   { id: "calendario", rotulo: "Calendário" },
   { id: "mural", rotulo: "Mural" },
@@ -55,6 +93,7 @@ function PerfilMonitor() {
   const hoje = new Date();
   const formularioMaterialRef = useRef(null);
   const arquivoMaterialInputRef = useRef(null);
+  const previewArquivoRef = useRef(null);
 
   const [monitor, setMonitor] = useState(null);
   const [usuarioAtual, setUsuarioAtual] = useState(null);
@@ -80,8 +119,12 @@ function PerfilMonitor() {
   const [tituloMaterial, setTituloMaterial] = useState("");
   const [descricaoMaterial, setDescricaoMaterial] = useState("");
   const [arquivoMaterial, setArquivoMaterial] = useState(null);
+  const [previewArquivo, setPreviewArquivo] = useState(null);
+  const [previewsMateriais, setPreviewsMateriais] = useState({});
   const [salvandoMaterial, setSalvandoMaterial] = useState(false);
   const [materialRemovendoId, setMaterialRemovendoId] = useState(null);
+  const [materialParaRemover, setMaterialParaRemover] = useState(null);
+  const [erroExclusaoMaterial, setErroExclusaoMaterial] = useState("");
   const [avaliacoes, setAvaliacoes] = useState({
     average: 0,
     count: 0,
@@ -92,6 +135,15 @@ function PerfilMonitor() {
   const [comentarioAvaliacao, setComentarioAvaliacao] = useState("");
   const [salvandoAvaliacao, setSalvandoAvaliacao] = useState(false);
   const [removendoAvaliacaoId, setRemovendoAvaliacaoId] = useState(null);
+
+  useEffect(
+    () => () => {
+      if (previewArquivoRef.current) {
+        URL.revokeObjectURL(previewArquivoRef.current);
+      }
+    },
+    [],
+  );
 
   const meses = [
     "Janeiro",
@@ -130,6 +182,7 @@ function PerfilMonitor() {
 
         const dadosMonitor = await lerRespostaApi(respostaMonitor);
         let usuario = null;
+        let sessaoLocalExpirada = false;
 
         if (respostaSessao.ok) {
           const sessao = await lerRespostaApi(respostaSessao);
@@ -137,6 +190,15 @@ function PerfilMonitor() {
         } else if (respostaSessao.status !== 401) {
           const sessao = await lerRespostaApi(respostaSessao);
           throw new Error(sessao.error || "Nao foi possivel validar a sessao.");
+        } else if (
+          componenteAtivo &&
+          invalidarUsuarioLocalSeSessaoExpirada(
+            respostaSessao.status,
+            localStorage,
+          )
+        ) {
+          window.dispatchEvent(new Event("usuario-atualizado"));
+          sessaoLocalExpirada = true;
         }
 
         if (componenteAtivo) {
@@ -152,7 +214,11 @@ function PerfilMonitor() {
             myReview: null,
           });
           setErro("");
-          setErroMateriais("");
+          setErroMateriais(
+            sessaoLocalExpirada
+              ? "Sua sessao expirou. Entre novamente para publicar materiais e acessar recursos privados."
+              : "",
+          );
           setErroAvaliacoes("");
         }
 
@@ -228,6 +294,47 @@ function PerfilMonitor() {
   }, [id]);
 
   useEffect(() => {
+    let componenteAtivo = true;
+    const imagens = materiais.filter(ehImagemMaterial);
+
+    async function carregarPreviews() {
+      const resultados = await Promise.all(
+        imagens.map(async (material) => {
+          try {
+            const resposta = await apiFetch(
+              `/api/monitores/${id}/materiais/${material.id}/download?inline=true`,
+            );
+            const resultado = await lerRespostaApi(resposta);
+
+            if (!resposta.ok || !resultado.url) {
+              throw new Error(
+                resultado.error || "A API nao retornou a URL da previa.",
+              );
+            }
+
+            return [material.id, { url: resultado.url }];
+          } catch (error) {
+            return [
+              material.id,
+              { error: error.message || "Nao foi possivel carregar a previa." },
+            ];
+          }
+        }),
+      );
+
+      if (componenteAtivo) {
+        setPreviewsMateriais(Object.fromEntries(resultados));
+      }
+    }
+
+    carregarPreviews();
+
+    return () => {
+      componenteAtivo = false;
+    };
+  }, [id, materiais]);
+
+  useEffect(() => {
     if (!modalAulaAberto && !aulaDetalhes) {
       return undefined;
     }
@@ -247,6 +354,28 @@ function PerfilMonitor() {
       window.removeEventListener("keydown", fecharComEscape);
     };
   }, [modalAulaAberto, aulaDetalhes]);
+
+  useEffect(() => {
+    if (!materialParaRemover) {
+      return undefined;
+    }
+
+    function fecharComEscape(event) {
+      if (
+        event.key === "Escape" &&
+        materialRemovendoId !== materialParaRemover.id
+      ) {
+        setMaterialParaRemover(null);
+        setErroExclusaoMaterial("");
+      }
+    }
+
+    window.addEventListener("keydown", fecharComEscape);
+
+    return () => {
+      window.removeEventListener("keydown", fecharComEscape);
+    };
+  }, [materialParaRemover, materialRemovendoId]);
 
   function formatarData(ano, mes, dia) {
     const mesFormatado = String(mes + 1).padStart(2, "0");
@@ -388,6 +517,53 @@ function PerfilMonitor() {
     setErro("");
   }
 
+  function selecionarArquivoMaterial(event) {
+    const arquivo = event.target.files?.[0] || null;
+
+    if (previewArquivoRef.current) {
+      URL.revokeObjectURL(previewArquivoRef.current);
+      previewArquivoRef.current = null;
+    }
+
+    setArquivoMaterial(arquivo);
+
+    if (arquivo && obterTipoArquivo(arquivo).startsWith("image/")) {
+      const url = URL.createObjectURL(arquivo);
+      previewArquivoRef.current = url;
+      setPreviewArquivo(url);
+    } else {
+      setPreviewArquivo(null);
+    }
+  }
+
+  function limparArquivoSelecionado() {
+    if (previewArquivoRef.current) {
+      URL.revokeObjectURL(previewArquivoRef.current);
+      previewArquivoRef.current = null;
+    }
+
+    setPreviewArquivo(null);
+    setArquivoMaterial(null);
+
+    if (arquivoMaterialInputRef.current) {
+      arquivoMaterialInputRef.current.value = "";
+    }
+  }
+
+  function solicitarRemocaoMaterial(material) {
+    setErroExclusaoMaterial("");
+    setMaterialParaRemover(material);
+  }
+
+  function cancelarRemocaoMaterial() {
+    if (materialRemovendoId) {
+      return;
+    }
+
+    setMaterialParaRemover(null);
+    setErroExclusaoMaterial("");
+  }
+
   async function excluirAula(aula, event) {
     event.stopPropagation();
 
@@ -500,7 +676,7 @@ function PerfilMonitor() {
 
       setTituloMaterial("");
       setDescricaoMaterial("");
-      setArquivoMaterial(null);
+      limparArquivoSelecionado();
       formularioMaterialRef.current?.reset();
     } catch (error) {
       if (materialId) {
@@ -536,14 +712,16 @@ function PerfilMonitor() {
     }
   }
 
-  async function removerMaterial(material) {
-    if (!window.confirm("Deseja remover esta publicacao?")) {
+  async function removerMaterial() {
+    const material = materialParaRemover;
+
+    if (!material) {
       return;
     }
 
     try {
       setMaterialRemovendoId(material.id);
-      setErroMateriais("");
+      setErroExclusaoMaterial("");
       const resposta = await apiFetch(
         `/api/monitores/${id}/materiais/${material.id}`,
         { method: "DELETE" },
@@ -557,8 +735,9 @@ function PerfilMonitor() {
       setMateriais((atuais) =>
         atuais.filter((item) => item.id !== material.id),
       );
+      setMaterialParaRemover(null);
     } catch (error) {
-      setErroMateriais(error.message);
+      setErroExclusaoMaterial(error.message);
     } finally {
       setMaterialRemovendoId(null);
     }
@@ -960,12 +1139,23 @@ function PerfilMonitor() {
                           ref={arquivoMaterialInputRef}
                           type="file"
                           accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp"
-                          onChange={(event) =>
-                            setArquivoMaterial(event.target.files?.[0] || null)
-                          }
+                          onChange={selecionarArquivoMaterial}
                         />
                         {arquivoMaterial && (
                           <div className="perfil-monitor-arquivo-selecionado">
+                            {obterTipoArquivo(arquivoMaterial).startsWith(
+                              "image/",
+                            ) && previewArquivo ? (
+                              <img
+                                className="perfil-monitor-arquivo-miniatura"
+                                src={previewArquivo}
+                                alt={`Previa de ${arquivoMaterial.name}`}
+                              />
+                            ) : (
+                              <IconeArquivoMural
+                                contentType={obterTipoArquivo(arquivoMaterial)}
+                              />
+                            )}
                             <span title={arquivoMaterial.name}>
                               {arquivoMaterial.name}
                             </span>
@@ -973,12 +1163,7 @@ function PerfilMonitor() {
                               type="button"
                               aria-label={`Remover arquivo ${arquivoMaterial.name}`}
                               title="Remover arquivo"
-                              onClick={() => {
-                                setArquivoMaterial(null);
-                                if (arquivoMaterialInputRef.current) {
-                                  arquivoMaterialInputRef.current.value = "";
-                                }
-                              }}
+                              onClick={limparArquivoSelecionado}
                             >
                               ×
                             </button>
@@ -1023,53 +1208,96 @@ function PerfilMonitor() {
 
                   {materiais.length > 0 && (
                     <ul className="perfil-monitor-materiais-lista">
-                      {materiais.map((material) => (
-                        <li
-                          className="perfil-monitor-material-item"
-                          key={material.id}
-                        >
-                          <div>
-                            <h3>{material.titulo}</h3>
-                            {material.descricao && (
-                              <p>{material.descricao}</p>
-                            )}
-                            {material.nomeArquivo && (
-                              <small>
-                                {material.nomeArquivo}
-                                {material.tamanhoBytes
-                                  ? ` · ${formatarTamanhoArquivo(material.tamanhoBytes)}`
-                                  : ""}
-                              </small>
-                            )}
-                            <time dateTime={material.criadoEm}>
-                              {new Date(material.criadoEm).toLocaleDateString(
-                                "pt-BR",
+                      {materiais.map((material) => {
+                        const preview = previewsMateriais[material.id];
+
+                        return (
+                          <li
+                            className="perfil-monitor-material-item"
+                            key={material.id}
+                          >
+                            <div className="perfil-monitor-material-conteudo">
+                              <h3>{material.titulo}</h3>
+                              {material.descricao && (
+                                <p>{material.descricao}</p>
                               )}
-                            </time>
-                          </div>
-                          <div className="perfil-monitor-material-acoes">
-                            {material.nomeArquivo && (
-                              <button
-                                type="button"
-                                onClick={() => baixarMaterial(material)}
-                              >
-                                Abrir arquivo
-                              </button>
-                            )}
-                            {ehDonoDoPerfil && (
-                              <button
-                                type="button"
-                                disabled={materialRemovendoId === material.id}
-                                onClick={() => removerMaterial(material)}
-                              >
-                                {materialRemovendoId === material.id
-                                  ? "Removendo..."
-                                  : "Remover"}
-                              </button>
-                            )}
-                          </div>
-                        </li>
-                      ))}
+                              {material.nomeArquivo && (
+                                <div className="perfil-monitor-material-arquivo">
+                                  {ehImagemMaterial(material) ? (
+                                    preview?.url ? (
+                                      <img
+                                        className="perfil-monitor-material-miniatura"
+                                        src={preview.url}
+                                        alt={`Previa de ${material.nomeArquivo}`}
+                                        loading="lazy"
+                                        onError={() =>
+                                          setPreviewsMateriais((atuais) => ({
+                                            ...atuais,
+                                            [material.id]: {
+                                              error:
+                                                "O navegador nao conseguiu carregar esta previa.",
+                                            },
+                                          }))
+                                        }
+                                      />
+                                    ) : (
+                                      <div className="perfil-monitor-preview-pendente">
+                                        <IconeArquivoMural
+                                          contentType={material.contentType}
+                                        />
+                                        <small
+                                          role={preview?.error ? "alert" : "status"}
+                                        >
+                                          {preview?.error ||
+                                            "Carregando previa..."}
+                                        </small>
+                                      </div>
+                                    )
+                                  ) : (
+                                    <IconeArquivoMural
+                                      contentType={material.contentType}
+                                    />
+                                  )}
+                                  <div className="perfil-monitor-material-arquivo-info">
+                                    <small>
+                                      {material.nomeArquivo}
+                                      {material.tamanhoBytes
+                                        ? ` · ${formatarTamanhoArquivo(material.tamanhoBytes)}`
+                                        : ""}
+                                    </small>
+                                  </div>
+                                </div>
+                              )}
+                              <time dateTime={material.criadoEm}>
+                                {new Date(material.criadoEm).toLocaleDateString(
+                                  "pt-BR",
+                                )}
+                              </time>
+                            </div>
+                            <div className="perfil-monitor-material-acoes">
+                              {material.nomeArquivo && (
+                                <button
+                                  type="button"
+                                  onClick={() => baixarMaterial(material)}
+                                >
+                                  Abrir arquivo
+                                </button>
+                              )}
+                              {ehDonoDoPerfil && (
+                                <button
+                                  type="button"
+                                  disabled={materialRemovendoId === material.id}
+                                  onClick={() =>
+                                    solicitarRemocaoMaterial(material)
+                                  }
+                                >
+                                  Remover
+                                </button>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
@@ -1366,6 +1594,58 @@ function PerfilMonitor() {
                   Link da aula nao configurado
                 </button>
               )}
+            </section>
+          </div>
+        )}
+
+        {materialParaRemover && (
+          <div className="perfil-monitor-modal-overlay">
+            <section
+              className="perfil-monitor-modal perfil-monitor-modal-confirmacao"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="perfil-monitor-excluir-titulo"
+              aria-describedby="perfil-monitor-excluir-descricao"
+            >
+              <div className="perfil-monitor-modal-header">
+                <h2 id="perfil-monitor-excluir-titulo">
+                  Excluir publicacao?
+                </h2>
+              </div>
+              <p
+                className="perfil-monitor-excluir-descricao"
+                id="perfil-monitor-excluir-descricao"
+              >
+                A publicacao “{materialParaRemover.titulo}”
+                {materialParaRemover.nomeArquivo
+                  ? ` e o arquivo ${materialParaRemover.nomeArquivo}`
+                  : ""}
+                serao removidos permanentemente.
+              </p>
+              {erroExclusaoMaterial && (
+                <p className="perfil-monitor-modal-erro" role="alert">
+                  {erroExclusaoMaterial}
+                </p>
+              )}
+              <div className="perfil-monitor-modal-acoes">
+                <button
+                  type="button"
+                  className="perfil-monitor-modal-cancelar"
+                  disabled={Boolean(materialRemovendoId)}
+                  onClick={cancelarRemocaoMaterial}
+                  autoFocus
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="perfil-monitor-modal-confirmar-exclusao"
+                  disabled={Boolean(materialRemovendoId)}
+                  onClick={removerMaterial}
+                >
+                  {materialRemovendoId ? "Excluindo..." : "Excluir"}
+                </button>
+              </div>
             </section>
           </div>
         )}

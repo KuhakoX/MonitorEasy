@@ -476,13 +476,62 @@
   background: #ffffff;
 }
 
-.perfil-monitor-arquivo-selecionado span {
+.perfil-monitor-arquivo-selecionado > span {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   color: #166534;
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.perfil-monitor-arquivo-miniatura {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  border: 1px solid #dcfce7;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.perfil-monitor-arquivo-icone {
+  display: inline-flex;
+  width: 58px;
+  min-width: 58px;
+  height: 66px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid #bbf7d0;
+  border-radius: 9px;
+  background: #ecfdf5;
+  color: #166534;
+}
+
+.perfil-monitor-arquivo-icone svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.perfil-monitor-arquivo-icone > span {
+  color: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.perfil-monitor-arquivo-icone.pdf {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .perfil-monitor-arquivo-selecionado button {
@@ -523,6 +572,31 @@
   margin: 0;
   color: #991b1b;
   font-size: 14px;
+}
+
+.perfil-monitor-modal-confirmacao {
+  width: min(440px, 100%);
+}
+
+.perfil-monitor-excluir-descricao {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.perfil-monitor-modal-confirmar-exclusao {
+  border: 1px solid #b91c1c;
+  border-radius: 10px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.perfil-monitor-modal-confirmar-exclusao:hover {
+  background: #b91c1c;
 }
 
 .perfil-monitor-detalhes-data {
@@ -667,6 +741,48 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
+}
+
+.perfil-monitor-material-conteudo {
+  min-width: 0;
+  flex: 1;
+}
+
+.perfil-monitor-material-arquivo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.perfil-monitor-material-miniatura {
+  width: 88px;
+  height: 68px;
+  flex: 0 0 auto;
+  border: 1px solid #dcfce7;
+  border-radius: 9px;
+  background: #ffffff;
+  object-fit: cover;
+}
+
+.perfil-monitor-material-arquivo-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.perfil-monitor-material-arquivo-info small {
+  margin-top: 0;
+}
+
+.perfil-monitor-preview-pendente {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.perfil-monitor-preview-pendente small {
+  max-width: 220px;
+  overflow-wrap: anywhere;
 }
 
 .perfil-monitor-material-item h3 {

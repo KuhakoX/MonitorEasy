@@ -29,6 +29,7 @@ import {
   criarUrlDownloadMaterial,
   criarUrlUploadMaterial,
   detalhesErroStorage,
+  criarUrlPreviewMaterial,
   materialExiste,
   removerArquivoMaterial,
 } from "../backend/storage.js";
@@ -813,7 +814,10 @@ export async function baixarMaterialMonitor(req, res) {
       return res.status(404).json({ error: "Arquivo nao encontrado." });
     }
 
-    const url = await criarUrlDownloadMaterial(material.storagePath);
+    const url =
+      req.query.inline === "true"
+        ? await criarUrlPreviewMaterial(material.storagePath)
+        : await criarUrlDownloadMaterial(material.storagePath);
     return res.status(200).json({ url });
   } catch (error) {
     console.error("Erro ao preparar download de material:", error);
