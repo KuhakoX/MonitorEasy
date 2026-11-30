@@ -14,10 +14,15 @@ test("provides useful Storage diagnostics without exposing backend secrets", () 
       error: "Unauthorized",
       message:
         "Request to https://project.example.supabase.co failed with sb_secret_test_value",
+      cause: {
+        code: "ENOTFOUND",
+        message: "getaddrinfo ENOTFOUND project.example.supabase.co",
+      },
     });
 
     assert.match(detalhe, /HTTP 403/);
     assert.match(detalhe, /Unauthorized/);
+    assert.match(detalhe, /Causa ENOTFOUND/);
     assert.doesNotMatch(detalhe, /project\.example/);
     assert.doesNotMatch(detalhe, /sb_secret_test_value/);
   } finally {

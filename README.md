@@ -177,6 +177,13 @@ Usuários autenticados podem enviar uma avaliação de 1 a 5 por monitor, editar
 própria avaliação e removê-la; o monitor pode remover avaliações do próprio
 perfil.
 
+Se a API retornar `fetch failed` ao preparar um upload, confirme se
+`SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` estão configuradas no ambiente do
+backend que está atendendo o site e pertencem ao mesmo projeto Supabase. Na
+Vercel, atualize as variáveis de ambiente do projeto e publique um novo deploy.
+O código de causa de rede aparece no detalhe do erro; a URL do projeto e a chave
+continuam redigidas.
+
 Se avisos sem arquivo forem publicados, mas a criação com arquivo falhar,
 consulte a resposta e os logs da API: eles diferenciam falha ao gravar os
 metadados no banco de falha ao gerar a URL de upload do Storage. O detalhe do

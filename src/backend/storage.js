@@ -6,6 +6,10 @@ let clienteStorage;
 export function detalhesErroStorage(error) {
   const status = error?.statusCode || error?.status;
   const codigo = typeof error?.error === "string" ? error.error : "";
+  const codigoCausa =
+    typeof error?.cause?.code === "string" ? error.cause.code : "";
+  const mensagemCausa =
+    typeof error?.cause?.message === "string" ? error.cause.message.trim() : "";
   const mensagem =
     typeof error?.message === "string" && error.message.trim()
       ? error.message.trim()
@@ -14,12 +18,26 @@ export function detalhesErroStorage(error) {
     status ? `HTTP ${status}` : "",
     codigo,
     mensagem,
+    codigoCausa ? `Causa ${codigoCausa}` : "",
+    mensagemCausa,
   ]
     .filter(Boolean)
     .join(" - ");
+  const supabaseUrl = process.env.SUPABASE_URL;
+  let supabaseHost = "";
+
+  if (supabaseUrl) {
+    try {
+      supabaseHost = new URL(supabaseUrl).host;
+    } catch {
+      supabaseHost = "";
+    }
+  }
+
   const segredos = [
     process.env.SUPABASE_SERVICE_ROLE_KEY,
-    process.env.SUPABASE_URL,
+    supabaseUrl,
+    supabaseHost,
   ].filter(Boolean);
 
   for (const segredo of segredos) {
