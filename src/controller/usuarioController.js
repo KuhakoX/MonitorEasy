@@ -66,29 +66,6 @@ async function validarPerfilMonitor(req, res) {
   return true;
 }
 
-function validarMeetLink(valor) {
-  if (typeof valor !== "string" || !valor.trim()) {
-    return "";
-  }
-
-  const link = valor.trim();
-  const linkComProtocolo = /^https?:\/\//i.test(link)
-    ? link
-    : `https://${link}`;
-
-  try {
-    const url = new URL(linkComProtocolo);
-
-    if (url.hostname.toLowerCase() !== "meet.google.com") {
-      return null;
-    }
-
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
-
 function validarIdUsuario(id) {
   return /^\d+$/.test(id) && Number(id) > 0;
 }
@@ -186,7 +163,7 @@ export async function buscarConfiguracoesUsuario(req, res) {
 
 export async function salvarConfiguracoesUsuario(req, res) {
   try {
-    const { nome, biografia, materiaIds, meetLink } = req.body;
+    const { nome, biografia, materiaIds } = req.body;
 
     if (!validarDonoDaConta(req, res)) {
       return;
@@ -197,8 +174,7 @@ export async function salvarConfiguracoesUsuario(req, res) {
       !nome.trim() ||
       nome.trim().length > 100 ||
       typeof biografia !== "string" ||
-      biografia.length > 2000 ||
-      (typeof meetLink === "string" && meetLink.length > 500)
+      biografia.length > 2000
     ) {
       return res.status(400).json({
         error: "Confira o nome e a biografia informados.",
@@ -226,19 +202,10 @@ export async function salvarConfiguracoesUsuario(req, res) {
       return res.status(400).json({ error: "Selecione materias do catalogo." });
     }
 
-    const meetNormalizado = validarMeetLink(meetLink);
-
-    if (meetNormalizado === null) {
-      return res.status(400).json({
-        error: "Informe um link valido do Google Meet.",
-      });
-    }
-
     const resultado = await atualizarConfiguracoesUsuario(req.params.id, {
       nome: nome.trim(),
       biografia: biografia.trim(),
       materiaIds,
-      meetLink: meetNormalizado || null,
     });
 
     if (resultado.materiasInvalidas) {
@@ -462,7 +429,11 @@ export async function buscarMonitor(req, res) {
 
 export async function listarAulasMonitor(req, res) {
   try {
-    const aulas = await getAulasMonitor(req.params.id);
+    if (!validarIdUsuario(req.params.id)) {
+      return res.status(400).json({ error: "Monitor invalido." });
+    }
+
+    const aulas = await getAulasMonitor(req.params.id, req.usuario.id);
 
     return res.status(200).json(aulas);
   } catch (error) {
@@ -500,6 +471,14 @@ function validarConteudoAula(titulo, descricao) {
   );
 }
 
+function validarLimiteAlunos(limiteAlunos) {
+  return (
+    Number.isSafeInteger(limiteAlunos) &&
+    limiteAlunos > 0 &&
+    limiteAlunos <= 2147483647
+  );
+}
+
 async function verificarDonoDoPerfil(req, res) {
   if (req.usuario.tipoUsuario.trim().toLowerCase() !== "monitor") {
     res.status(403).json({ error: "Somente o monitor pode gerenciar as aulas." });
@@ -528,15 +507,19 @@ async function verificarDonoDoPerfil(req, res) {
 
 export async function cadastrarAulaMonitor(req, res) {
   try {
-    const { data, hora, titulo, descricao } = req.body;
+    const { data, hora, titulo, descricao, limiteAlunos } = req.body;
 
     if (!(await verificarDonoDoPerfil(req, res))) {
       return;
     }
 
-    if (!validarDataHora(data, hora) || !validarConteudoAula(titulo, descricao)) {
+    if (
+      !validarDataHora(data, hora) ||
+      !validarConteudoAula(titulo, descricao) ||
+      !validarLimiteAlunos(limiteAlunos)
+    ) {
       return res.status(400).json({
-        error: "Informe data, horario, titulo e descricao validos.",
+        error: "Informe data, horario, titulo, descricao e limite de alunos validos.",
       });
     }
 
@@ -546,6 +529,7 @@ export async function cadastrarAulaMonitor(req, res) {
       hora,
       titulo.trim(),
       descricao.trim(),
+      limiteAlunos,
     );
 
     if (!aulaCriada) {
@@ -554,7 +538,7 @@ export async function cadastrarAulaMonitor(req, res) {
       });
     }
 
-    const aulas = await getAulasMonitor(req.params.id);
+    const aulas = await getAulasMonitor(req.params.id, req.usuario.id);
 
     return res.status(201).json(aulas);
   } catch (error) {
@@ -568,7 +552,7 @@ export async function cadastrarAulaMonitor(req, res) {
 
 export async function editarAulaMonitor(req, res) {
   try {
-    const { data, hora, titulo, descricao } = req.body;
+    const { data, hora, titulo, descricao, limiteAlunos } = req.body;
 
     if (!(await verificarDonoDoPerfil(req, res))) {
       return;
@@ -578,9 +562,13 @@ export async function editarAulaMonitor(req, res) {
       return res.status(400).json({ error: "Aula invalida." });
     }
 
-    if (!validarDataHora(data, hora) || !validarConteudoAula(titulo, descricao)) {
+    if (
+      !validarDataHora(data, hora) ||
+      !validarConteudoAula(titulo, descricao) ||
+      !validarLimiteAlunos(limiteAlunos)
+    ) {
       return res.status(400).json({
-        error: "Informe data, horario, titulo e descricao validos.",
+        error: "Informe data, horario, titulo, descricao e limite de alunos validos.",
       });
     }
 
@@ -591,7 +579,14 @@ export async function editarAulaMonitor(req, res) {
       hora,
       titulo.trim(),
       descricao.trim(),
+      limiteAlunos,
     );
+
+    if (aulaAtualizada?.limiteInsuficiente) {
+      return res.status(409).json({
+        error: "O limite nao pode ser menor que o numero de alunos inscritos.",
+      });
+    }
 
     if (!aulaAtualizada) {
       return res.status(404).json({ error: "Aula nao encontrada." });

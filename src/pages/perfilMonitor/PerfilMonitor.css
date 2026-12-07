@@ -648,7 +648,7 @@
   overflow-wrap: anywhere;
 }
 
-.perfil-monitor-meet-button {
+.perfil-monitor-video-button {
   display: block;
   width: 100%;
   background: #107D68;
@@ -664,13 +664,19 @@
   cursor: pointer;
 }
 
-.perfil-monitor-meet-button:hover {
+.perfil-monitor-video-button:hover {
   background: #107D68;
 }
 
-.perfil-monitor-meet-button:disabled {
+.perfil-monitor-video-button:disabled {
   background: #9ca3af;
   cursor: not-allowed;
+}
+
+.perfil-monitor-detalhes-vagas {
+  color: #4b5563;
+  font-size: 14px;
+  margin: 14px 0;
 }
 
 .perfil-monitor-comunidade {

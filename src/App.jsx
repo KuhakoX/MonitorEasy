@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import LandingPage from "./pages/landingPage/LandingPage";
@@ -5,6 +6,8 @@ import Cadastro from "./pages/cadastro/cadastro";
 import Configuracoes from "./pages/configuracoes/Configuracoes";
 import PerfilMonitor from "./pages/perfilMonitor/PerfilMonitor";
 import Admin from "./pages/admin/Admin";
+
+const Videoaula = lazy(() => import("./pages/videoaula/Videoaula"));
 
 function App() {
   return (
@@ -16,6 +19,14 @@ function App() {
         <Route path="/configuracoes" element={<Configuracoes />} />
         <Route path="/perfil-monitor" element={<PerfilMonitor />} />
         <Route path="/perfil-monitor/:id" element={<PerfilMonitor />} />
+        <Route
+          path="/aulas/:id"
+          element={
+            <Suspense fallback={<p>Carregando videoaula...</p>}>
+              <Videoaula />
+            </Suspense>
+          }
+        />
         <Route path="/admin" element={<Admin />} />
       </Routes>
     </BrowserRouter>

@@ -36,6 +36,11 @@ import {
   promoverAdministrador,
 } from "../controller/adminController.js";
 import {
+  cancelarInscricaoAula,
+  criarTokenVideoaula,
+  inscreverAlunoNaAula,
+} from "../controller/videoClassController.js";
+import {
   exigirAdministrador,
   exigirAutenticacao,
   verificarOrigem,
@@ -111,6 +116,24 @@ router.get(
   buscarRelatoriosAdministrativos,
 );
 router.get("/monitores/:id/aulas", exigirAutenticacao, listarAulasMonitor);
+router.post(
+  "/monitores/:id/aulas/:aulaId/inscricoes",
+  verificarOrigem,
+  exigirAutenticacao,
+  inscreverAlunoNaAula,
+);
+router.delete(
+  "/monitores/:id/aulas/:aulaId/inscricoes",
+  verificarOrigem,
+  exigirAutenticacao,
+  cancelarInscricaoAula,
+);
+router.post(
+  "/aulas/:id/video-token",
+  verificarOrigem,
+  exigirAutenticacao,
+  criarTokenVideoaula,
+);
 router.get(
   "/monitores/:id/materiais",
   exigirAutenticacao,
