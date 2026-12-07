@@ -7,43 +7,61 @@ import "./LandingPage.css";
 function LandingPage() {
   const navigate = useNavigate();
   const [monitores, setMonitores] = useState([]);
+  const [materias, setMaterias] = useState([]);
+  const [materiaSelecionadaId, setMateriaSelecionadaId] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-
-  async function carregarMonitores() {
-    try {
-      setCarregando(true);
-      setErro("");
-
-      const resposta = await apiFetch("/api/monitores");
-
-      if (!resposta.ok) {
-        throw new Error("Nao foi possivel carregar os monitores.");
-      }
-
-      const dados = await lerRespostaApi(resposta);
-      setMonitores(dados);
-    } catch (error) {
-      setErro(error.message);
-    } finally {
-      setCarregando(false);
-    }
-  }
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let componenteAtivo = true;
+    const filtro = materiaSelecionadaId
+      ? `?materiaId=${encodeURIComponent(materiaSelecionadaId)}`
+      : "";
 
-    apiFetch("/api/monitores")
-      .then(async (resposta) => {
-        if (!resposta.ok) {
-          throw new Error("Nao foi possivel carregar os monitores.");
+    Promise.resolve()
+      .then(() => {
+        if (!componenteAtivo) {
+          return null;
         }
 
-        return lerRespostaApi(resposta);
+        setCarregando(true);
+        setErro("");
+        return Promise.all([
+          apiFetch(`/api/monitores${filtro}`),
+          apiFetch("/api/materias"),
+        ]);
+      })
+      .then(async (respostas) => {
+        if (!respostas) {
+          return null;
+        }
+
+        const [respostaMonitores, respostaMaterias] = respostas;
+        const [dadosMonitores, dadosMaterias] = await Promise.all([
+          lerRespostaApi(respostaMonitores),
+          lerRespostaApi(respostaMaterias),
+        ]);
+
+        if (!respostaMonitores.ok) {
+          throw new Error(
+            dadosMonitores.error || "Nao foi possivel carregar os monitores.",
+          );
+        }
+
+        if (!respostaMaterias.ok) {
+          throw new Error(
+            dadosMaterias.error || "Nao foi possivel carregar as materias.",
+          );
+        }
+
+        return { dadosMonitores, dadosMaterias };
       })
       .then((dados) => {
-        if (componenteAtivo) {
-          setMonitores(dados);
+        if (componenteAtivo && dados) {
+          const { dadosMonitores, dadosMaterias } = dados;
+          setMonitores(dadosMonitores);
+          setMaterias(dadosMaterias);
         }
       })
       .catch((error) => {
@@ -60,7 +78,7 @@ function LandingPage() {
     return () => {
       componenteAtivo = false;
     };
-  }, []);
+  }, [materiaSelecionadaId, tentativa]);
 
   return (
     <div className="landing-page">
@@ -84,6 +102,22 @@ function LandingPage() {
             <p>Escolha um monitor para saber mais sobre ele.</p>
           </div>
 
+          <div className="landing-matter-filter">
+            <label htmlFor="filtro-materia">Filtrar por materia</label>
+            <select
+              id="filtro-materia"
+              value={materiaSelecionadaId}
+              onChange={(event) => setMateriaSelecionadaId(event.target.value)}
+            >
+              <option value="">Todas as materias</option>
+              {materias.map((materia) => (
+                <option key={materia.id} value={materia.id}>
+                  {materia.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {carregando && (
             <div className="landing-feedback">Carregando monitores...</div>
           )}
@@ -94,7 +128,7 @@ function LandingPage() {
               <button
                 className="landing-retry-button"
                 type="button"
-                onClick={carregarMonitores}
+                onClick={() => setTentativa((atual) => atual + 1)}
               >
                 Tentar novamente
               </button>

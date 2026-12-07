@@ -16,6 +16,7 @@ import {
   excluirAulaMonitor,
   excluirMaterialMonitor,
   loginUsuario,
+  listarMaterias,
   listarAvaliacoesMonitor,
   logoutUsuario,
   listarMateriaisMonitor,
@@ -25,7 +26,20 @@ import {
   listarMonitores,
   listarUsuarios,
 } from "../controller/usuarioController.js";
-import { exigirAutenticacao, verificarOrigem } from "../backend/auth.js";
+import {
+  adicionarMateria,
+  alterarStatusMateria,
+  alterarSuspensaoUsuario,
+  buscarRelatoriosAdministrativos,
+  listarMateriasAdministrativas,
+  listarUsuariosAdministrativos,
+  promoverAdministrador,
+} from "../controller/adminController.js";
+import {
+  exigirAdministrador,
+  exigirAutenticacao,
+  verificarOrigem,
+} from "../backend/auth.js";
 
 const router = express.Router();
 
@@ -33,12 +47,69 @@ router.post("/cadastro", cadastrarUsuario);
 router.post("/login", verificarOrigem, loginUsuario);
 router.get("/session", exigirAutenticacao, buscarSessao);
 router.post("/logout", verificarOrigem, logoutUsuario);
-router.get("/usuarios/:id/configuracoes", buscarConfiguracoesUsuario);
-router.put("/usuarios/:id/configuracoes", salvarConfiguracoesUsuario);
-router.patch("/usuarios/:id/senha", trocarSenhaUsuario);
+router.get("/usuarios/:id/configuracoes", exigirAutenticacao, buscarConfiguracoesUsuario);
+router.put(
+  "/usuarios/:id/configuracoes",
+  verificarOrigem,
+  exigirAutenticacao,
+  salvarConfiguracoesUsuario,
+);
+router.patch(
+  "/usuarios/:id/senha",
+  verificarOrigem,
+  exigirAutenticacao,
+  trocarSenhaUsuario,
+);
 router.get("/usuarios", listarUsuarios);
 router.get("/monitores", listarMonitores);
+router.get("/materias", listarMaterias);
 router.get("/monitores/:id", buscarMonitor);
+router.get(
+  "/admin/materias",
+  exigirAutenticacao,
+  exigirAdministrador,
+  listarMateriasAdministrativas,
+);
+router.post(
+  "/admin/materias",
+  verificarOrigem,
+  exigirAutenticacao,
+  exigirAdministrador,
+  adicionarMateria,
+);
+router.patch(
+  "/admin/materias/:id",
+  verificarOrigem,
+  exigirAutenticacao,
+  exigirAdministrador,
+  alterarStatusMateria,
+);
+router.get(
+  "/admin/usuarios",
+  exigirAutenticacao,
+  exigirAdministrador,
+  listarUsuariosAdministrativos,
+);
+router.patch(
+  "/admin/usuarios/:id/administrador",
+  verificarOrigem,
+  exigirAutenticacao,
+  exigirAdministrador,
+  promoverAdministrador,
+);
+router.patch(
+  "/admin/usuarios/:id/suspensao",
+  verificarOrigem,
+  exigirAutenticacao,
+  exigirAdministrador,
+  alterarSuspensaoUsuario,
+);
+router.get(
+  "/admin/relatorios",
+  exigirAutenticacao,
+  exigirAdministrador,
+  buscarRelatoriosAdministrativos,
+);
 router.get("/monitores/:id/aulas", exigirAutenticacao, listarAulasMonitor);
 router.get(
   "/monitores/:id/materiais",

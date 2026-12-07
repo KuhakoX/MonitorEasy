@@ -1,5 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getUsuarioAutenticado } from "../models/usuarioModel.js";
+import { exigirAdministrador } from "./adminAuthorization.js";
+
+export { exigirAdministrador };
 
 const COOKIE_NAME = "monitoreasy_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 8;

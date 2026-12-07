@@ -94,6 +94,36 @@
   color: #6b7280;
 }
 
+.landing-matter-filter {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin: 0 auto 28px;
+}
+
+.landing-matter-filter label {
+  color: #166534;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.landing-matter-filter select {
+  background: #ffffff;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  color: #1f2937;
+  font: inherit;
+  min-height: 42px;
+  min-width: 220px;
+  padding: 8px 12px;
+}
+
+.landing-matter-filter select:focus {
+  border-color: #107d68;
+  outline: 3px solid rgba(16, 125, 104, 0.12);
+}
+
 .landing-cards-container {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -262,6 +292,11 @@
 
   .landing-main {
     padding: 40px 24px;
+  }
+
+  .landing-matter-filter {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .landing-hero h2 {

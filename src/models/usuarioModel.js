@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import db from "../backend/bd/db.js";
+import { validarSelecaoMaterias } from "../backend/materiasValidation.js";
 
 const SALT_ROUNDS = 12;
 
@@ -107,7 +108,9 @@ export async function findUsuarioByEmail(email) {
         nome,
         email,
         senha_hash AS senha,
-        tipo_usuario AS "tipoUsuario"
+        tipo_usuario AS "tipoUsuario",
+        administrador,
+        suspenso
       FROM usuario
       WHERE lower(email) = lower($1)
       LIMIT 1
@@ -125,9 +128,11 @@ export async function getUsuarioAutenticado(idUsuario) {
         id_usuario AS id,
         nome,
         email,
-        tipo_usuario AS "tipoUsuario"
+        tipo_usuario AS "tipoUsuario",
+        administrador
       FROM usuario
       WHERE id_usuario = $1
+        AND suspenso = FALSE
       LIMIT 1
     `,
     [idUsuario],
@@ -152,6 +157,20 @@ export async function getAllUsuarios() {
   return rows;
 }
 
+export async function getMaterias(incluirInativas = false) {
+  const { rows } = await db.query(
+    `
+      SELECT id_materia AS id, nome, ativa
+      FROM materias
+      WHERE $1::boolean OR ativa = TRUE
+      ORDER BY lower(nome)
+    `,
+    [incluirInativas],
+  );
+
+  return rows;
+}
+
 export async function getConfiguracoesUsuario(idUsuario) {
   const { rows } = await db.query(
     `
@@ -163,12 +182,20 @@ export async function getConfiguracoesUsuario(idUsuario) {
         c.biografia,
         COALESCE(
           (
-            SELECT array_agg(ma.nome ORDER BY ma.nome)
+            SELECT json_agg(
+              json_build_object('id', ma.id_materia, 'nome', ma.nome)
+              ORDER BY ma.nome
+            )
             FROM monitor_materias mm
             INNER JOIN materias ma ON ma.id_materia = mm.materia_id
             WHERE mm.monitor_id = m.id_monitor
           ),
-          CASE WHEN legado.nome IS NULL THEN ARRAY[]::text[] ELSE ARRAY[legado.nome] END
+          CASE
+            WHEN legado.nome IS NULL THEN '[]'::json
+            ELSE json_build_array(
+              json_build_object('id', legado.id_materia, 'nome', legado.nome)
+            )
+          END
         ) AS materias,
         COALESCE(c.meet_link, m.meet_link) AS "meetLink"
       FROM usuario u
@@ -197,7 +224,7 @@ export async function getConfiguracoesUsuario(idUsuario) {
 
 export async function atualizarConfiguracoesUsuario(
   idUsuario,
-  { nome, biografia, materias, meetLink },
+  { nome, biografia, materiaIds, meetLink },
 ) {
   return withTransaction(async (connection) => {
     const { rows } = await connection.query(
@@ -216,6 +243,52 @@ export async function atualizarConfiguracoesUsuario(
       return { encontrado: false };
     }
 
+    let monitorId = usuario.id_monitor;
+    const materiasSelecionadas = [...new Set(materiaIds || [])];
+
+    if (usuario.tipo_usuario.trim().toLowerCase() === "monitor") {
+      if (!monitorId) {
+        monitorId = (
+          await connection.query(
+            `
+              INSERT INTO monitor (usuario_id)
+              VALUES ($1)
+              ON CONFLICT (usuario_id)
+              DO UPDATE SET usuario_id = EXCLUDED.usuario_id
+              RETURNING id_monitor
+            `,
+            [idUsuario],
+          )
+        ).rows[0].id_monitor;
+      }
+
+      const { rows: materiasSelecionadasNoCatalogo } = await connection.query(
+        `
+          SELECT
+            materia.id_materia AS id,
+            materia.ativa,
+            EXISTS (
+              SELECT 1
+              FROM monitor_materias associacao
+              WHERE associacao.monitor_id = $2
+                AND associacao.materia_id = materia.id_materia
+            ) AS associada
+          FROM materias materia
+          WHERE materia.id_materia = ANY($1::integer[])
+        `,
+        [materiasSelecionadas, monitorId],
+      );
+
+      if (
+        !validarSelecaoMaterias(
+          materiasSelecionadas,
+          materiasSelecionadasNoCatalogo,
+        )
+      ) {
+        return { materiasInvalidas: true };
+      }
+    }
+
     await connection.query(
       "UPDATE usuario SET nome = $1 WHERE id_usuario = $2",
       [nome, idUsuario],
@@ -232,21 +305,6 @@ export async function atualizarConfiguracoesUsuario(
     );
 
     if (usuario.tipo_usuario.trim().toLowerCase() === "monitor") {
-      const monitorId =
-        usuario.id_monitor ||
-        (
-          await connection.query(
-            `
-              INSERT INTO monitor (usuario_id)
-              VALUES ($1)
-              ON CONFLICT (usuario_id)
-              DO UPDATE SET usuario_id = EXCLUDED.usuario_id
-              RETURNING id_monitor
-            `,
-            [idUsuario],
-          )
-        ).rows[0].id_monitor;
-
       await connection.query(
         `
           UPDATE usuario_configuracao
@@ -266,37 +324,14 @@ export async function atualizarConfiguracoesUsuario(
         [monitorId],
       );
 
-      const materiasUnicas = [
-        ...new Map(
-          materias.map((materia) => [
-            materia.trim().toLocaleLowerCase("pt-BR"),
-            materia.trim(),
-          ]),
-        ).values(),
-      ];
-
-      for (const materia of materiasUnicas) {
-        await connection.query(
-          `
-            INSERT INTO materias (nome)
-            VALUES ($1)
-            ON CONFLICT ((lower(nome))) DO NOTHING
-          `,
-          [materia],
-        );
-
-        const materiaResult = await connection.query(
-          "SELECT id_materia FROM materias WHERE lower(nome) = lower($1)",
-          [materia],
-        );
-
+      for (const materiaId of materiasSelecionadas) {
         await connection.query(
           `
             INSERT INTO monitor_materias (monitor_id, materia_id)
             VALUES ($1, $2)
             ON CONFLICT DO NOTHING
           `,
-          [monitorId, materiaResult.rows[0].id_materia],
+          [monitorId, materiaId],
         );
       }
     }
@@ -370,13 +405,23 @@ const monitorSelect = `
   LEFT JOIN usuario_configuracao c ON c.usuario_id = u.id_usuario
 `;
 
-export async function getMonitores() {
+export async function getMonitores(materiaId) {
   const { rows } = await db.query(
     `
       ${monitorSelect}
       WHERE lower(trim(u.tipo_usuario)) = 'monitor'
+        AND ($1::integer IS NULL OR EXISTS (
+          SELECT 1
+          FROM monitor_materias filtro
+          INNER JOIN materias materia_filtro
+            ON materia_filtro.id_materia = filtro.materia_id
+          WHERE filtro.monitor_id = m.id_monitor
+            AND filtro.materia_id = $1
+            AND materia_filtro.ativa = TRUE
+        ))
       ORDER BY u.nome
     `,
+    [materiaId || null],
   );
 
   return rows.map(formatarMonitor);

@@ -24,6 +24,8 @@ O **Monitor Easy** é uma aplicação web desenvolvida em React com backend em N
 * Configurações de conta específicas para alunos e monitores
 * Perfil do monitor com materiais, avisos e avaliações
 * Exibição de nome, nota e matéria do monitor
+* Filtro de monitores por matéria do catálogo
+* Área administrativa para gerenciar matérias, contas e relatórios
 * Calendário interativo para criar e editar aulas com título e descrição em um popup
 * Popup com os detalhes da aula e botão para acessar o Google Meet
 * Integração com banco de dados PostgreSQL no Supabase
@@ -190,6 +192,39 @@ metadados no banco de falha ao gerar a URL de upload do Storage. O detalhe do
 Storage omite a chave de serviço e a URL do projeto. No ambiente publicado,
 confirme `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e a aplicação da migração
 que cria o bucket privado `monitor-materials`.
+
+## Administração e catálogo de matérias
+
+Aplique as migrações com `npx supabase db push`. A migração
+`20261207130000_add_admin_and_matter_status.sql` preserva as matérias e
+associações existentes, adiciona o status ativo/inativo às matérias, uma
+permissão administrativa independente do tipo de perfil e a suspensão
+reversível de contas.
+
+Para conceder o primeiro acesso administrativo, cadastre uma conta normalmente
+e promova-a uma única vez pelo **SQL Editor** do Supabase, substituindo o email
+pelo da conta escolhida:
+
+```sql
+UPDATE usuario
+SET administrador = TRUE
+WHERE lower(email) = lower('email-da-conta@exemplo.com')
+RETURNING id_usuario, nome, email, tipo_usuario, administrador;
+```
+
+Confirme que a consulta retornou somente a conta pretendida. Depois, essa pessoa
+deve encerrar a sessão e entrar novamente para atualizar o papel no navegador;
+em seguida, pode promover outras contas cadastradas na página
+**Administração**. A página também permite adicionar, desativar e reativar
+matérias; desativar uma matéria preserva as associações de monitores, mas
+remove a opção de novas seleções e do filtro público. Nas configurações,
+monitores escolhem somente matérias ativas do catálogo.
+
+O painel de relatórios resume usuários, monitores e matérias, aulas futuras e
+avaliações. Suspender uma conta bloqueia novos logins e invalida sua sessão na
+próxima requisição autenticada, sem apagar os dados; administradores podem
+restaurar o acesso. A plataforma impede suspender a própria conta ou o último
+administrador ativo.
 
 ## Rotas do backend
 

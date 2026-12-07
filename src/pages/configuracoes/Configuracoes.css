@@ -99,7 +99,8 @@
 
 .configuracoes-field input,
 .configuracoes-field textarea,
-.configuracoes-add-materia input {
+.configuracoes-field select,
+.configuracoes-add-materia select {
   background: #ffffff;
   border: 1px solid #bbf7d0;
   border-radius: 8px;
@@ -122,7 +123,8 @@
 
 .configuracoes-field input:focus,
 .configuracoes-field textarea:focus,
-.configuracoes-add-materia input:focus {
+.configuracoes-field select:focus,
+.configuracoes-add-materia select:focus {
   border-color: #107d68;
   box-shadow: 0 0 0 3px rgba(16, 125, 104, 0.12);
 }
@@ -216,6 +218,11 @@
 .configuracoes-add-materia button:hover,
 .configuracoes-save:hover {
   background: #0c6657;
+}
+
+.configuracoes-add-materia button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .configuracoes-materias {

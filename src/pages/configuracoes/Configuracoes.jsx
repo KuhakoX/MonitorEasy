@@ -22,7 +22,8 @@ function Configuracoes() {
     materias: [],
     meetLink: "",
   });
-  const [materiaNova, setMateriaNova] = useState("");
+  const [materiasDisponiveis, setMateriasDisponiveis] = useState([]);
+  const [materiaSelecionadaId, setMateriaSelecionadaId] = useState("");
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
@@ -48,17 +49,27 @@ function Configuracoes() {
 
     let componenteAtivo = true;
 
-    apiFetch(`/api/usuarios/${usuarioLogado.id}/configuracoes`)
-      .then(async (resposta) => {
-        const dados = await lerRespostaApi(resposta);
+    Promise.all([
+      apiFetch(`/api/usuarios/${usuarioLogado.id}/configuracoes`),
+      apiFetch("/api/materias"),
+    ])
+      .then(async ([respostaConfiguracoes, respostaMaterias]) => {
+        const [dados, materias] = await Promise.all([
+          lerRespostaApi(respostaConfiguracoes),
+          lerRespostaApi(respostaMaterias),
+        ]);
 
-        if (!resposta.ok) {
+        if (!respostaConfiguracoes.ok) {
           throw new Error(dados.error || "Nao foi possivel carregar suas configuracoes.");
         }
 
-        return dados;
+        if (!respostaMaterias.ok) {
+          throw new Error(materias.error || "Nao foi possivel carregar as materias.");
+        }
+
+        return { dados, materias };
       })
-      .then((dados) => {
+      .then(({ dados, materias }) => {
         if (componenteAtivo) {
           setFormulario({
             nome: dados.nome || "",
@@ -68,6 +79,7 @@ function Configuracoes() {
             materias: dados.materias || [],
             meetLink: dados.meetLink || "",
           });
+          setMateriasDisponiveis(materias);
           setConfiguracoesCarregadas(true);
         }
       })
@@ -94,9 +106,11 @@ function Configuracoes() {
 
   function adicionarMateria(event) {
     event.preventDefault();
-    const nome = materiaNova.trim();
+    const materia = materiasDisponiveis.find(
+      (item) => item.id === Number(materiaSelecionadaId),
+    );
 
-    if (!nome) {
+    if (!materia) {
       return;
     }
 
@@ -107,22 +121,24 @@ function Configuracoes() {
 
     if (
       !formulario.materias.some(
-        (materia) => materia.toLowerCase() === nome.toLowerCase(),
+        (selecionada) => selecionada.id === materia.id,
       )
     ) {
       setFormulario((atual) => ({
         ...atual,
-        materias: [...atual.materias, nome],
+        materias: [...atual.materias, materia],
       }));
     }
 
-    setMateriaNova("");
+    setMateriaSelecionadaId("");
   }
 
-  function removerMateria(materiaRemovida) {
+  function removerMateria(materiaRemovidaId) {
     setFormulario((atual) => ({
       ...atual,
-      materias: atual.materias.filter((materia) => materia !== materiaRemovida),
+      materias: atual.materias.filter(
+        (materia) => materia.id !== materiaRemovidaId,
+      ),
     }));
   }
 
@@ -139,7 +155,7 @@ function Configuracoes() {
       };
 
       if (ehMonitor) {
-        dados.materias = formulario.materias;
+        dados.materiaIds = formulario.materias.map((materia) => materia.id);
         dados.meetLink = formulario.meetLink;
       }
 
@@ -305,17 +321,33 @@ function Configuracoes() {
                         Materias que voce ensina
                       </label>
                       <div className="configuracoes-add-materia">
-                        <input
+                        <select
                           id="materiaNova"
-                          type="text"
-                          value={materiaNova}
+                          value={materiaSelecionadaId}
                           onChange={(event) =>
-                            setMateriaNova(event.target.value)
+                            setMateriaSelecionadaId(event.target.value)
                           }
-                          maxLength={100}
-                          placeholder="Ex.: Matematica"
-                        />
-                        <button type="button" onClick={adicionarMateria}>
+                        >
+                          <option value="">Selecione uma materia</option>
+                          {materiasDisponiveis
+                            .filter(
+                              (materia) =>
+                                !formulario.materias.some(
+                                  (selecionada) =>
+                                    selecionada.id === materia.id,
+                                ),
+                            )
+                            .map((materia) => (
+                              <option key={materia.id} value={materia.id}>
+                                {materia.nome}
+                              </option>
+                            ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={adicionarMateria}
+                          disabled={!materiaSelecionadaId}
+                        >
                           Adicionar materia
                         </button>
                       </div>
@@ -324,13 +356,13 @@ function Configuracoes() {
                           formulario.materias.map((materia) => (
                             <span
                               className="configuracoes-materia"
-                              key={materia}
+                              key={materia.id}
                             >
-                              {materia}
+                              {materia.nome}
                               <button
                                 type="button"
-                                aria-label={`Remover materia ${materia}`}
-                                onClick={() => removerMateria(materia)}
+                                aria-label={`Remover materia ${materia.nome}`}
+                                onClick={() => removerMateria(materia.id)}
                               >
                                 &times;
                               </button>

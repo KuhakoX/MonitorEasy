@@ -4,6 +4,7 @@ import LandingPage from "./pages/landingPage/LandingPage";
 import Cadastro from "./pages/cadastro/cadastro";
 import Configuracoes from "./pages/configuracoes/Configuracoes";
 import PerfilMonitor from "./pages/perfilMonitor/PerfilMonitor";
+import Admin from "./pages/admin/Admin";
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
         <Route path="/configuracoes" element={<Configuracoes />} />
         <Route path="/perfil-monitor" element={<PerfilMonitor />} />
         <Route path="/perfil-monitor/:id" element={<PerfilMonitor />} />
+        <Route path="/admin" element={<Admin />} />
       </Routes>
     </BrowserRouter>
   );

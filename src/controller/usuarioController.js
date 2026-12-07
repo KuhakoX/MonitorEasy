@@ -6,6 +6,7 @@ import {
   alterarSenhaUsuario,
   atualizarConfiguracoesUsuario,
   getConfiguracoesUsuario,
+  getMaterias,
   findUsuarioByEmail,
   getAllUsuarios,
   createMonitorMaterial,
@@ -92,6 +93,20 @@ function validarIdUsuario(id) {
   return /^\d+$/.test(id) && Number(id) > 0;
 }
 
+function validarDonoDaConta(req, res) {
+  if (!validarIdUsuario(req.params.id)) {
+    res.status(400).json({ error: "Usuario invalido." });
+    return false;
+  }
+
+  if (Number(req.params.id) !== req.usuario.id) {
+    res.status(403).json({ error: "Voce so pode alterar sua propria conta." });
+    return false;
+  }
+
+  return true;
+}
+
 export async function cadastrarUsuario(req, res) {
   try {
     const { nome, email, senha, tipoUsuario } = req.body;
@@ -149,8 +164,8 @@ export async function cadastrarUsuario(req, res) {
 
 export async function buscarConfiguracoesUsuario(req, res) {
   try {
-    if (!validarIdUsuario(req.params.id)) {
-      return res.status(400).json({ error: "Usuario invalido." });
+    if (!validarDonoDaConta(req, res)) {
+      return;
     }
 
     const configuracoes = await getConfiguracoesUsuario(req.params.id);
@@ -171,10 +186,10 @@ export async function buscarConfiguracoesUsuario(req, res) {
 
 export async function salvarConfiguracoesUsuario(req, res) {
   try {
-    const { nome, biografia, materias, meetLink } = req.body;
+    const { nome, biografia, materiaIds, meetLink } = req.body;
 
-    if (!validarIdUsuario(req.params.id)) {
-      return res.status(400).json({ error: "Usuario invalido." });
+    if (!validarDonoDaConta(req, res)) {
+      return;
     }
 
     if (
@@ -191,17 +206,24 @@ export async function salvarConfiguracoesUsuario(req, res) {
     }
 
     if (
-      materias !== undefined &&
-      (!Array.isArray(materias) ||
-        materias.length > 30 ||
-        materias.some(
-          (materia) =>
-            typeof materia !== "string" ||
-            !materia.trim() ||
-            materia.trim().length > 100,
+      materiaIds !== undefined &&
+      (!Array.isArray(materiaIds) ||
+        materiaIds.length > 30 ||
+        materiaIds.some(
+          (materiaId) =>
+            !Number.isSafeInteger(materiaId) ||
+            materiaId < 1 ||
+            materiaId > 2147483647,
         ))
     ) {
       return res.status(400).json({ error: "Confira a lista de materias." });
+    }
+
+    if (
+      req.usuario.tipoUsuario === "monitor" &&
+      !Array.isArray(materiaIds)
+    ) {
+      return res.status(400).json({ error: "Selecione materias do catalogo." });
     }
 
     const meetNormalizado = validarMeetLink(meetLink);
@@ -215,9 +237,15 @@ export async function salvarConfiguracoesUsuario(req, res) {
     const resultado = await atualizarConfiguracoesUsuario(req.params.id, {
       nome: nome.trim(),
       biografia: biografia.trim(),
-      materias: (materias || []).map((materia) => materia.trim()),
+      materiaIds,
       meetLink: meetNormalizado || null,
     });
+
+    if (resultado.materiasInvalidas) {
+      return res.status(400).json({
+        error: "Uma ou mais materias nao estao mais disponiveis para selecao.",
+      });
+    }
 
     if (!resultado.encontrado) {
       return res.status(404).json({ error: "Usuario nao encontrado." });
@@ -237,8 +265,8 @@ export async function trocarSenhaUsuario(req, res) {
   try {
     const { senhaAtual, novaSenha } = req.body;
 
-    if (!validarIdUsuario(req.params.id)) {
-      return res.status(400).json({ error: "Usuario invalido." });
+    if (!validarDonoDaConta(req, res)) {
+      return;
     }
 
     if (
@@ -306,6 +334,13 @@ export async function loginUsuario(req, res) {
       });
     }
 
+    if (usuario.suspenso) {
+      encerrarSessao(res);
+      return res.status(403).json({
+        error: "Sua conta esta suspensa. Entre em contato com a administracao.",
+      });
+    }
+
     criarSessao(res, usuario.id);
 
     return res.status(200).json({
@@ -315,6 +350,7 @@ export async function loginUsuario(req, res) {
         nome: usuario.nome,
         email: usuario.email,
         tipoUsuario: usuario.tipoUsuario,
+        administrador: usuario.administrador,
       },
     });
   } catch (error) {
@@ -366,7 +402,21 @@ export async function listarUsuarios(req, res) {
 
 export async function listarMonitores(req, res) {
   try {
-    const monitores = await getMonitores();
+    const materiaId = req.query.materiaId;
+
+    if (
+      materiaId !== undefined &&
+      (!/^\d+$/.test(materiaId) ||
+        !Number.isSafeInteger(Number(materiaId)) ||
+        Number(materiaId) < 1 ||
+        Number(materiaId) > 2147483647)
+    ) {
+      return res.status(400).json({ error: "Materia invalida." });
+    }
+
+    const monitores = await getMonitores(
+      materiaId === undefined ? undefined : Number(materiaId),
+    );
 
     return res.status(200).json(monitores);
   } catch (error) {
@@ -375,6 +425,18 @@ export async function listarMonitores(req, res) {
     return res.status(500).json({
       error: "Erro interno no servidor.",
     });
+  }
+}
+
+export async function listarMaterias(req, res) {
+  try {
+    const materias = await getMaterias();
+
+    return res.status(200).json(materias);
+  } catch (error) {
+    console.error("Erro ao listar materias:", error);
+
+    return res.status(500).json({ error: "Erro interno no servidor." });
   }
 }
 

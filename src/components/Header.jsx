@@ -83,6 +83,17 @@ function Header() {
 
           {menuAberto && (
             <div className="header-user-dropdown">
+              {usuarioLogado.administrador && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuAberto(false);
+                    navigate("/admin");
+                  }}
+                >
+                  Administracao
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
