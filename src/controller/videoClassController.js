@@ -1,4 +1,4 @@
-import { AccessToken } from "livekit-server-sdk";
+import { AccessToken, TrackSource } from "livekit-server-sdk";
 import {
   cancelStudentRegistration,
   getLessonAccess,
@@ -153,7 +153,11 @@ export async function criarTokenVideoaula(req, res) {
       roomJoin: true,
       room: sala,
       canPublish: true,
-      canPublishSources: ["camera", "microphone", "screen_share"],
+      canPublishSources: [
+        TrackSource.CAMERA,
+        TrackSource.MICROPHONE,
+        TrackSource.SCREEN_SHARE,
+      ],
       canPublishData: true,
       canSubscribe: true,
     });
@@ -170,6 +174,17 @@ export async function criarTokenVideoaula(req, res) {
     });
   } catch (error) {
     console.error("Erro ao gerar token da videoaula:", error);
+
+    if (
+      error.code === "42P01" &&
+      error.message?.includes("calendario_participante")
+    ) {
+      return res.status(503).json({
+        error:
+          "A estrutura de inscricoes ainda nao foi criada no Supabase. Aplique as migracoes com npx supabase db push.",
+      });
+    }
+
     return res.status(500).json({ error: "Nao foi possivel entrar na videoaula." });
   }
 }
