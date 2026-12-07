@@ -115,10 +115,17 @@
   padding: 20px;
 }
 
-.admin-metric span {
+.admin-metric > span {
   color: #64748b;
   font-size: 14px;
   font-weight: 700;
+}
+
+.admin-rating-average {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .admin-metric strong {

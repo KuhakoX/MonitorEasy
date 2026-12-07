@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
+import RatingStars from "../../components/RatingStars";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
 import "./LandingPage.css";
 
@@ -103,19 +104,40 @@ function LandingPage() {
           </div>
 
           <div className="landing-matter-filter">
-            <label htmlFor="filtro-materia">Filtrar por materia</label>
-            <select
-              id="filtro-materia"
-              value={materiaSelecionadaId}
-              onChange={(event) => setMateriaSelecionadaId(event.target.value)}
+            <p className="landing-matter-filter-label">Filtrar por materia</p>
+            <div
+              className="landing-matter-filter-list"
+              role="group"
+              aria-label="Filtrar monitores por materia"
             >
-              <option value="">Todas as materias</option>
+              <button
+                className={
+                  materiaSelecionadaId === ""
+                    ? "landing-matter-filter-button selected"
+                    : "landing-matter-filter-button"
+                }
+                type="button"
+                aria-pressed={materiaSelecionadaId === ""}
+                onClick={() => setMateriaSelecionadaId("")}
+              >
+                Todas as materias
+              </button>
               {materias.map((materia) => (
-                <option key={materia.id} value={materia.id}>
+                <button
+                  className={
+                    materiaSelecionadaId === String(materia.id)
+                      ? "landing-matter-filter-button selected"
+                      : "landing-matter-filter-button"
+                  }
+                  type="button"
+                  key={materia.id}
+                  aria-pressed={materiaSelecionadaId === String(materia.id)}
+                  onClick={() => setMateriaSelecionadaId(String(materia.id))}
+                >
                   {materia.nome}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
           {carregando && (
@@ -154,7 +176,19 @@ function LandingPage() {
                   <p>{monitor.descricao}</p>
 
                   <div className="landing-card-info">
-                    <span>Nota ⭐ {monitor.avaliacao}</span>
+                    <span className="landing-card-rating">
+                      {monitor.avaliacao !== "Sem nota" && (
+                        <RatingStars
+                          value={Number(monitor.avaliacao)}
+                          label={`Nota de ${monitor.nome}`}
+                        />
+                      )}
+                      <span>
+                        {monitor.avaliacao === "Sem nota"
+                          ? "Sem nota"
+                          : `${monitor.avaliacao} / 5`}
+                      </span>
+                    </span>
                   </div>
 
                   <button

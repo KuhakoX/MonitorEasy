@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "../../components/Header";
+import RatingStars from "../../components/RatingStars";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
 import { invalidarUsuarioLocalSeSessaoExpirada } from "../../lib/session";
 import "./PerfilMonitor.css";
@@ -901,12 +902,20 @@ function PerfilMonitor() {
                 <p>{monitor.descricao}</p>
 
                 <div className="perfil-monitor-details">
-                  <span>
-                    Nota:{" "}
+                  <div className="perfil-monitor-rating">
+                    <span>Nota:</span>
                     {avaliacoes.count
-                      ? `${avaliacoes.average.toFixed(2)} / 5`
-                      : "Sem avaliacoes"}
-                  </span>
+                      ? (
+                        <>
+                          <RatingStars
+                            value={avaliacoes.average}
+                            label="Nota media do monitor"
+                          />
+                          <span>{avaliacoes.average.toFixed(2)} / 5</span>
+                        </>
+                      )
+                      : <span>Sem avaliacoes</span>}
+                  </div>
                   <span>Materia: {monitor.materia}</span>
                 </div>
               </div>
@@ -1310,12 +1319,23 @@ function PerfilMonitor() {
                   <div className="perfil-monitor-conteudo-heading">
                     <div>
                       <h2>Avaliacoes e comentarios</h2>
-                      <p>
-                        Nota media:{" "}
-                        {avaliacoes.count
-                          ? `${avaliacoes.average.toFixed(2)} / 5 (${avaliacoes.count})`
-                          : "Sem avaliacoes"}
-                      </p>
+                      <div className="perfil-monitor-media-avaliacoes">
+                        <span>Nota media:</span>
+                        {avaliacoes.count ? (
+                          <>
+                            <RatingStars
+                              value={avaliacoes.average}
+                              label="Nota media das avaliacoes"
+                            />
+                            <span>
+                              {avaliacoes.average.toFixed(2)} / 5 (
+                              {avaliacoes.count})
+                            </span>
+                          </>
+                        ) : (
+                          <span>Sem avaliacoes</span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -1324,20 +1344,14 @@ function PerfilMonitor() {
                     onSubmit={enviarAvaliacao}
                   >
                     <div className="perfil-monitor-modal-campo">
-                      <label htmlFor="nota-avaliacao">Sua nota</label>
-                      <select
-                        id="nota-avaliacao"
+                      <span className="perfil-monitor-rating-label">Sua nota</span>
+                      <RatingStars
                         value={notaAvaliacao}
-                        onChange={(event) =>
-                          setNotaAvaliacao(event.target.value)
-                        }
-                      >
-                        <option value="5">5 - Excelente</option>
-                        <option value="4">4 - Muito bom</option>
-                        <option value="3">3 - Bom</option>
-                        <option value="2">2 - Regular</option>
-                        <option value="1">1 - Ruim</option>
-                      </select>
+                        onChange={setNotaAvaliacao}
+                        label="Sua nota, de 1 a 5 estrelas"
+                        disabled={salvandoAvaliacao}
+                        className="perfil-monitor-avaliacao-estrelas"
+                      />
                     </div>
                     <div className="perfil-monitor-modal-campo">
                       <label htmlFor="comentario-avaliacao">
@@ -1388,7 +1402,13 @@ function PerfilMonitor() {
                         >
                           <div className="perfil-monitor-avaliacao-heading">
                             <strong>{avaliacao.autor}</strong>
-                            <span>{avaliacao.nota} / 5</span>
+                            <div className="perfil-monitor-review-rating">
+                              <RatingStars
+                                value={avaliacao.nota}
+                                label={`Nota de ${avaliacao.autor}`}
+                              />
+                              <span>{avaliacao.nota} / 5</span>
+                            </div>
                           </div>
                           <time dateTime={avaliacao.criadoEm}>
                             {new Date(avaliacao.criadoEm).toLocaleDateString(

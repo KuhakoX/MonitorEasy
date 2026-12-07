@@ -95,33 +95,78 @@
 }
 
 .landing-matter-filter {
-  align-items: center;
-  display: flex;
-  gap: 12px;
-  justify-content: center;
   margin: 0 auto 28px;
+  max-width: 100%;
 }
 
-.landing-matter-filter label {
+.landing-matter-filter-label {
   color: #166534;
   font-size: 14px;
   font-weight: 700;
+  margin: 0 auto 12px;
+  text-align: center;
 }
 
-.landing-matter-filter select {
+.landing-matter-filter-list {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 4px 2px 12px;
+  scrollbar-color: #86c9a0 #e7f4eb;
+  scrollbar-width: thin;
+}
+
+.landing-matter-filter-list::-webkit-scrollbar {
+  height: 8px;
+}
+
+.landing-matter-filter-list::-webkit-scrollbar-track {
+  background: #e7f4eb;
+  border-radius: 999px;
+}
+
+.landing-matter-filter-list::-webkit-scrollbar-thumb {
+  background: #86c9a0;
+  border-radius: 999px;
+}
+
+.landing-matter-filter-button {
   background: #ffffff;
   border: 1px solid #bbf7d0;
-  border-radius: 8px;
-  color: #1f2937;
+  border-radius: 14px;
+  color: #166534;
+  cursor: pointer;
   font: inherit;
-  min-height: 42px;
-  min-width: 220px;
-  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  flex: 0 0 auto;
+  min-height: 52px;
+  min-width: 160px;
+  padding: 12px 24px;
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--motion-ease);
 }
 
-.landing-matter-filter select:focus {
+.landing-matter-filter-button:hover {
+  background: #ecfdf5;
   border-color: #107d68;
-  outline: 3px solid rgba(16, 125, 104, 0.12);
+  transform: translateY(-1px);
+}
+
+.landing-matter-filter-button.selected {
+  background: #107d68;
+  border-color: #107d68;
+  color: #ffffff;
+}
+
+.landing-matter-filter-button:focus-visible {
+  border-color: #107d68;
+  outline: 3px solid rgba(16, 125, 104, 0.25);
+  outline-offset: 2px;
 }
 
 .landing-cards-container {
@@ -231,6 +276,13 @@
   margin-bottom: 20px;
 }
 
+.landing-card-rating {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .landing-profile-button {
   display: block;
   width: 100%;
@@ -294,9 +346,8 @@
     padding: 40px 24px;
   }
 
-  .landing-matter-filter {
-    align-items: stretch;
-    flex-direction: column;
+  .landing-matter-filter-button {
+    min-width: 140px;
   }
 
   .landing-hero h2 {

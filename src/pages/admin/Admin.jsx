@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
+import RatingStars from "../../components/RatingStars";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
 import "./Admin.css";
 
@@ -324,7 +325,15 @@ function Admin() {
                   <article className="admin-metric">
                     <span>Avaliacoes</span>
                     <strong>{relatorios.avaliacoes}</strong>
-                    <small>Media {relatorios.mediaAvaliacoes} de 5</small>
+                    <span className="admin-rating-average">
+                      {relatorios.avaliacoes > 0 && (
+                        <RatingStars
+                          value={relatorios.mediaAvaliacoes}
+                          label="Nota media das avaliacoes"
+                        />
+                      )}
+                      <small>Media {relatorios.mediaAvaliacoes} de 5</small>
+                    </span>
                   </article>
                 </div>
 

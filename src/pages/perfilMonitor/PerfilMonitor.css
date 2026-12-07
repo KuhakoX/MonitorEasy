@@ -119,13 +119,45 @@
   flex-wrap: wrap;
 }
 
-.perfil-monitor-details span {
+.perfil-monitor-details > span {
   background: #dcfce7;
   color: #166534;
   padding: 8px 14px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
+}
+
+.perfil-monitor-rating,
+.perfil-monitor-media-avaliacoes,
+.perfil-monitor-review-rating {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.perfil-monitor-rating {
+  color: #166534;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.perfil-monitor-media-avaliacoes {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.perfil-monitor-rating-label {
+  color: #166534;
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.perfil-monitor-avaliacao-estrelas .rating-star-button {
+  min-height: 48px;
+  min-width: 46px;
 }
 
 .perfil-monitor-agendamento {
@@ -850,7 +882,7 @@
   color: #14532d;
 }
 
-.perfil-monitor-avaliacao-heading span {
+.perfil-monitor-review-rating > span {
   color: #166534;
   font-weight: 700;
 }
