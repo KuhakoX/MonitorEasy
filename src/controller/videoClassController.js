@@ -1,4 +1,4 @@
-import { AccessToken } from "livekit-server-sdk";
+import { AccessToken, TrackSource } from "livekit-server-sdk";
 import {
   cancelStudentRegistration,
   getLessonAccess,
@@ -153,7 +153,11 @@ export async function criarTokenVideoaula(req, res) {
       roomJoin: true,
       room: sala,
       canPublish: true,
-      canPublishSources: ["camera", "microphone", "screen_share"],
+      canPublishSources: [
+        TrackSource.CAMERA,
+        TrackSource.MICROPHONE,
+        TrackSource.SCREEN_SHARE,
+      ],
       canPublishData: true,
       canSubscribe: true,
     });
