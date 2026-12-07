@@ -114,7 +114,10 @@ function PerfilMonitor() {
   const [horaSelecionada, setHoraSelecionada] = useState("");
   const [tituloAula, setTituloAula] = useState("");
   const [descricaoAula, setDescricaoAula] = useState("");
+  const [limiteAlunos, setLimiteAlunos] = useState("10");
   const [aulas, setAulas] = useState([]);
+  const [inscricaoAulaCarregando, setInscricaoAulaCarregando] = useState(false);
+  const [erroInscricaoAula, setErroInscricaoAula] = useState("");
   const [materiais, setMateriais] = useState([]);
   const [abaAtiva, setAbaAtiva] = useState("calendario");
   const [tituloMaterial, setTituloMaterial] = useState("");
@@ -425,6 +428,7 @@ function PerfilMonitor() {
     setHoraSelecionada("");
     setTituloAula("");
     setDescricaoAula("");
+    setLimiteAlunos("10");
     setAulaEditandoId(null);
     setErro("");
     setModalAulaAberto(true);
@@ -436,6 +440,7 @@ function PerfilMonitor() {
     setHoraSelecionada(aula.hora);
     setTituloAula(aula.titulo);
     setDescricaoAula(aula.descricao || "");
+    setLimiteAlunos(String(aula.limiteAlunos || 10));
     setAulaEditandoId(aula.id);
     setErro("");
     setModalAulaAberto(true);
@@ -449,6 +454,45 @@ function PerfilMonitor() {
 
   function abrirDetalhesAula(aula) {
     setAulaDetalhes(aula);
+    setErroInscricaoAula("");
+  }
+
+  async function alterarInscricaoAula(cancelar = false) {
+    if (!aulaDetalhes || !id || !usuarioAtual) {
+      return;
+    }
+
+    try {
+      setInscricaoAulaCarregando(true);
+      setErroInscricaoAula("");
+
+      const resposta = await apiFetch(
+        `/api/monitores/${id}/aulas/${aulaDetalhes.id}/inscricoes`,
+        { method: cancelar ? "DELETE" : "POST" },
+      );
+      const resultado = await lerRespostaApi(resposta);
+
+      if (!resposta.ok) {
+        throw new Error(resultado.error || "Nao foi possivel atualizar a inscricao.");
+      }
+
+      const aulaAtualizada = {
+        ...aulaDetalhes,
+        inscrito: resultado.inscrito,
+        alunosInscritos:
+          resultado.alunosInscritos ?? aulaDetalhes.alunosInscritos,
+      };
+      setAulas((atuais) =>
+        atuais.map((aula) =>
+          aula.id === aulaDetalhes.id ? aulaAtualizada : aula,
+        ),
+      );
+      setAulaDetalhes(aulaAtualizada);
+    } catch (error) {
+      setErroInscricaoAula(error.message);
+    } finally {
+      setInscricaoAulaCarregando(false);
+    }
   }
 
   async function criarAula(event) {
@@ -463,9 +507,11 @@ function PerfilMonitor() {
       !dataSelecionada ||
       !horaSelecionada ||
       !tituloAula.trim() ||
-      !descricaoAula.trim()
+      !descricaoAula.trim() ||
+      !Number.isSafeInteger(Number(limiteAlunos)) ||
+      Number(limiteAlunos) < 1
     ) {
-      setErro("Preencha a data, o horario, o titulo e a descricao da aula.");
+      setErro("Preencha os dados da aula e informe um limite positivo de alunos.");
       return;
     }
 
@@ -486,6 +532,7 @@ function PerfilMonitor() {
           hora: horaSelecionada,
           titulo: tituloAula,
           descricao: descricaoAula,
+          limiteAlunos: Number(limiteAlunos),
         }),
       });
 
@@ -501,6 +548,7 @@ function PerfilMonitor() {
       setHoraSelecionada("");
       setTituloAula("");
       setDescricaoAula("");
+      setLimiteAlunos("10");
       setErro("");
     } catch (error) {
       setErro(error.message);
@@ -515,6 +563,7 @@ function PerfilMonitor() {
     setHoraSelecionada("");
     setTituloAula("");
     setDescricaoAula("");
+    setLimiteAlunos("10");
     setErro("");
   }
 
@@ -1525,6 +1574,22 @@ function PerfilMonitor() {
                   />
                 </div>
 
+                <div className="perfil-monitor-modal-campo">
+                  <label htmlFor="limite-alunos-aula">
+                    Limite de alunos inscritos
+                  </label>
+                  <input
+                    id="limite-alunos-aula"
+                    type="number"
+                    min="1"
+                    max="2147483647"
+                    step="1"
+                    value={limiteAlunos}
+                    onChange={(event) => setLimiteAlunos(event.target.value)}
+                    required
+                  />
+                </div>
+
                 {modalAulaAberto && erro && (
                   <p className="perfil-monitor-modal-erro" role="alert">
                     {erro}
@@ -1589,22 +1654,48 @@ function PerfilMonitor() {
                 {aulaDetalhes.descricao || "Descricao ainda nao informada."}
               </p>
 
-              {aulaDetalhes.meetLink ? (
-                <a
-                  href={aulaDetalhes.meetLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="perfil-monitor-meet-button"
-                >
-                  Entrar na aula
-                </a>
-              ) : (
+              <p className="perfil-monitor-detalhes-vagas">
+                {aulaDetalhes.alunosInscritos || 0} inscrito(s)
+                {aulaDetalhes.limiteAlunos
+                  ? ` de ${aulaDetalhes.limiteAlunos} vagas`
+                  : ""}
+              </p>
+
+              {erroInscricaoAula && (
+                <p className="perfil-monitor-modal-erro" role="alert">
+                  {erroInscricaoAula}
+                </p>
+              )}
+
+              {(ehDonoDoPerfil ||
+                (usuarioAtual?.tipoUsuario?.trim().toLowerCase() === "aluno" &&
+                  aulaDetalhes.inscrito)) && (
                 <button
                   type="button"
-                  className="perfil-monitor-meet-button"
-                  disabled
+                  className="perfil-monitor-video-button"
+                  onClick={() => navigate(`/aulas/${aulaDetalhes.id}`)}
                 >
-                  Link da aula nao configurado
+                  Entrar na videoaula
+                </button>
+              )}
+
+              {usuarioAtual?.tipoUsuario?.trim().toLowerCase() === "aluno" && (
+                <button
+                  type="button"
+                  className="perfil-monitor-video-button"
+                  disabled={
+                    inscricaoAulaCarregando ||
+                    (!aulaDetalhes.inscrito &&
+                      aulaDetalhes.limiteAlunos !== null &&
+                      aulaDetalhes.alunosInscritos >= aulaDetalhes.limiteAlunos)
+                  }
+                  onClick={() => alterarInscricaoAula(aulaDetalhes.inscrito)}
+                >
+                  {inscricaoAulaCarregando
+                    ? "Atualizando inscricao..."
+                    : aulaDetalhes.inscrito
+                      ? "Cancelar inscricao"
+                      : "Reservar vaga"}
                 </button>
               )}
             </section>

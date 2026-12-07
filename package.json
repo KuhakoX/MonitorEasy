@@ -16,6 +16,8 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.8",
     "express": "^5.2.1",
+    "livekit-client": "^2.26.2",
+    "livekit-server-sdk": "^2.20.1",
     "pg": "^8.23.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

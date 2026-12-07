@@ -26,13 +26,13 @@ O **Monitor Easy** é uma aplicação web desenvolvida em React com backend em N
 * Exibição de nome, nota e matéria do monitor
 * Filtro de monitores por matéria do catálogo
 * Área administrativa para gerenciar matérias, contas e relatórios
-* Calendário interativo para criar e editar aulas com título e descrição em um popup
-* Popup com os detalhes da aula e botão para acessar o Google Meet
+* Calendário interativo para criar e editar videoaulas com limite de participantes
+* Inscrições de alunos e sala ao vivo com câmera, microfone, compartilhamento de tela e chat
 * Integração com banco de dados PostgreSQL no Supabase
 
 As configurações permitem que alunos editem nome e biografia; monitores também
-podem gerenciar as matérias ensinadas e o link do Google Meet. A troca de senha
-é uma ação separada e opcional. As tabelas são criadas por migrações versionadas
+podem gerenciar as matérias ensinadas. A troca de senha é uma ação separada e
+opcional. As tabelas são criadas por migrações versionadas
 em `supabase/migrations`, e as senhas são armazenadas com hash.
 Cada aula tem título, descrição, data e horário; as descrições das aulas antigas
 ficam vazias após a migração.
@@ -88,6 +88,9 @@ SESSION_SECRET=
 FRONTEND_ORIGINS=http://localhost:5173
 SUPABASE_URL=https://SEU_PROJECT_REF.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=
+LIVEKIT_URL=wss://SEU_PROJECT.livekit.cloud
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
 ```
 
 `SESSION_SECRET` assina os cookies de sessao. Se configurado, deve ser um valor
@@ -157,6 +160,9 @@ Configure no projeto Vercel as variáveis de ambiente do backend:
 * `SESSION_SECRET` (recomendado): segredo aleatório de pelo menos 32 caracteres
   usado para assinar a sessão de login. Se omitido, a chave é derivada de
   `DATABASE_URL`.
+* `LIVEKIT_URL`, `LIVEKIT_API_KEY` e `LIVEKIT_API_SECRET`: credenciais do
+  LiveKit Cloud usadas exclusivamente pelo backend para criar tokens de acesso
+  às salas. Nunca exponha essas variáveis com o prefixo `VITE_`.
 * `FRONTEND_ORIGINS`: origens do frontend autorizadas quando ele não estiver no
   mesmo host da API.
 
@@ -270,8 +276,18 @@ Corpo da requisição:
 
 O login cria um cookie de sessão `HttpOnly`; as rotas da agenda exigem uma
 sessão válida. Apenas o monitor dono do perfil pode criar, editar e excluir
-aulas. Alunos e monitores autenticados podem ver as aulas e acessar o link da
-sala.
+aulas. Alunos autenticados podem reservar e cancelar vagas antes do início;
+somente o monitor responsável e os alunos inscritos recebem acesso à videoaula.
+
+## Videoaulas
+
+A plataforma usa o LiveKit Cloud para transmitir áudio, vídeo e compartilhamento
+de tela. O backend emite tokens de curta duração após confirmar a identidade do
+monitor responsável ou a inscrição do aluno. O chat da sala usa mensagens de
+dados em tempo real e não salva o histórico. Configure `LIVEKIT_URL`,
+`LIVEKIT_API_KEY` e `LIVEKIT_API_SECRET` no ambiente do backend (local e Vercel)
+e aplique a migração `20261207150000_add_video_classrooms.sql` com
+`npx supabase db push` antes de usar inscrições e videoaulas.
 
 ## Fluxo da aplicação
 

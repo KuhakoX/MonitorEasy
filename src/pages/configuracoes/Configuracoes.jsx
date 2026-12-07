@@ -20,7 +20,6 @@ function Configuracoes() {
     nome: "",
     biografia: "",
     materias: [],
-    meetLink: "",
   });
   const [materiasDisponiveis, setMateriasDisponiveis] = useState([]);
   const [materiaSelecionadaId, setMateriaSelecionadaId] = useState("");
@@ -77,7 +76,6 @@ function Configuracoes() {
             tipoUsuario: dados.tipoUsuario || "",
             biografia: dados.biografia || "",
             materias: dados.materias || [],
-            meetLink: dados.meetLink || "",
           });
           setMateriasDisponiveis(materias);
           setConfiguracoesCarregadas(true);
@@ -156,7 +154,6 @@ function Configuracoes() {
 
       if (ehMonitor) {
         dados.materiaIds = formulario.materias.map((materia) => materia.id);
-        dados.meetLink = formulario.meetLink;
       }
 
       const resposta = await apiFetch(
@@ -302,20 +299,6 @@ function Configuracoes() {
 
                 {ehMonitor && (
                   <>
-                    <div className="configuracoes-field configuracoes-field-wide">
-                      <label htmlFor="meetLink">
-                        Link da sala do Google Meet
-                      </label>
-                      <input
-                        id="meetLink"
-                        name="meetLink"
-                        type="url"
-                        value={formulario.meetLink}
-                        onChange={atualizarCampo}
-                        placeholder="https://meet.google.com/abc-defg-hij"
-                      />
-                    </div>
-
                     <div className="configuracoes-field configuracoes-field-wide">
                       <label htmlFor="materiaNova">
                         Materias que voce ensina

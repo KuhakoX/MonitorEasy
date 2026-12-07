@@ -4,18 +4,6 @@ import { validarSelecaoMaterias } from "../backend/materiasValidation.js";
 
 const SALT_ROUNDS = 12;
 
-function formatMeetLink(meet) {
-  if (!meet) {
-    return null;
-  }
-
-  if (meet.startsWith("http://") || meet.startsWith("https://")) {
-    return meet;
-  }
-
-  return `https://meet.google.com/${meet}`;
-}
-
 function formatarMonitor(monitor) {
   const {
     materiaLegada,
@@ -33,7 +21,6 @@ function formatarMonitor(monitor) {
     avaliacao: dadosMonitor.avaliacao
       ? String(dadosMonitor.avaliacao)
       : "Sem nota",
-    meetLink: formatMeetLink(dadosMonitor.meetLink),
   };
 }
 
@@ -196,8 +183,7 @@ export async function getConfiguracoesUsuario(idUsuario) {
               json_build_object('id', legado.id_materia, 'nome', legado.nome)
             )
           END
-        ) AS materias,
-        COALESCE(c.meet_link, m.meet_link) AS "meetLink"
+        ) AS materias
       FROM usuario u
       LEFT JOIN usuario_configuracao c ON c.usuario_id = u.id_usuario
       LEFT JOIN monitor m ON m.usuario_id = u.id_usuario
@@ -218,13 +204,12 @@ export async function getConfiguracoesUsuario(idUsuario) {
     ...usuario,
     biografia: usuario.biografia || "",
     materias: usuario.materias || [],
-    meetLink: formatMeetLink(usuario.meetLink) || "",
   };
 }
 
 export async function atualizarConfiguracoesUsuario(
   idUsuario,
-  { nome, biografia, materiaIds, meetLink },
+  { nome, biografia, materiaIds },
 ) {
   return withTransaction(async (connection) => {
     const { rows } = await connection.query(
@@ -306,20 +291,6 @@ export async function atualizarConfiguracoesUsuario(
 
     if (usuario.tipo_usuario.trim().toLowerCase() === "monitor") {
       await connection.query(
-        `
-          UPDATE usuario_configuracao
-          SET meet_link = $1
-          WHERE usuario_id = $2
-        `,
-        [meetLink, idUsuario],
-      );
-
-      await connection.query(
-        "UPDATE monitor SET meet_link = $1 WHERE id_monitor = $2",
-        [meetLink, monitorId],
-      );
-
-      await connection.query(
         "DELETE FROM monitor_materias WHERE monitor_id = $1",
         [monitorId],
       );
@@ -389,7 +360,6 @@ const monitorSelect = `
       FROM monitor_review r
       WHERE r.monitor_id = m.id_monitor
     ) AS avaliacao,
-    COALESCE(c.meet_link, m.meet_link) AS "meetLink",
     COALESCE(
       (
         SELECT array_agg(ma.nome ORDER BY ma.nome)
@@ -441,7 +411,7 @@ export async function getMonitorById(idUsuario) {
   return rows[0] ? formatarMonitor(rows[0]) : null;
 }
 
-export async function getAulasMonitor(idUsuario) {
+export async function getAulasMonitor(idUsuario, viewerId) {
   const idMonitor = await getMonitorAgendaId(idUsuario);
 
   if (!idMonitor) {
@@ -454,22 +424,29 @@ export async function getAulasMonitor(idUsuario) {
         ca.id_calendario AS id,
         ca.titulo,
         ca.descricao,
+        ca.limite_alunos AS "limiteAlunos",
         to_char(ca.data_hora, 'YYYY-MM-DD') AS data,
         to_char(ca.data_hora, 'HH24:MI') AS hora,
-        COALESCE(c.meet_link, m.meet_link) AS "meetLink"
+        (
+          SELECT COUNT(*)::integer
+          FROM calendario_participante cp
+          WHERE cp.calendario_id = ca.id_calendario
+        ) AS "alunosInscritos",
+        EXISTS (
+          SELECT 1
+          FROM calendario_participante cp
+          WHERE cp.calendario_id = ca.id_calendario
+            AND cp.usuario_id = $2
+        ) AS "inscrito"
       FROM calendario ca
       INNER JOIN monitor m ON m.id_monitor = ca.monitor_id
-      LEFT JOIN usuario_configuracao c ON c.usuario_id = m.usuario_id
       WHERE ca.monitor_id = $1
       ORDER BY ca.data_hora
     `,
-    [idMonitor],
+    [idMonitor, viewerId],
   );
 
-  return rows.map((aula) => ({
-    ...aula,
-    meetLink: formatMeetLink(aula.meetLink),
-  }));
+  return rows;
 }
 
 export async function createAulaMonitor(
@@ -478,6 +455,7 @@ export async function createAulaMonitor(
   hora,
   titulo,
   descricao,
+  limiteAlunos,
 ) {
   const idMonitor = await getMonitorAgendaId(idUsuario);
 
@@ -491,12 +469,13 @@ export async function createAulaMonitor(
         data_hora,
         titulo,
         descricao,
+        limite_alunos,
         monitor_id
       )
-      VALUES ($1::date + $2::time, $3, $4, $5)
+      VALUES ($1::date + $2::time, $3, $4, $5, $6)
       RETURNING id_calendario AS id
     `,
-    [data, hora, titulo, descricao, idMonitor],
+    [data, hora, titulo, descricao, limiteAlunos, idMonitor],
   );
 
   return rows[0];
@@ -509,24 +488,54 @@ export async function updateAulaMonitor(
   hora,
   titulo,
   descricao,
+  limiteAlunos,
 ) {
-  const { rows } = await db.query(
-    `
-      UPDATE calendario ca
-      SET
-        data_hora = $1::date + $2::time,
-        titulo = $3,
-        descricao = $4
-      FROM monitor m
-      WHERE ca.id_calendario = $5
-        AND ca.monitor_id = m.id_monitor
-        AND m.usuario_id = $6
-      RETURNING ca.id_calendario AS id
-    `,
-    [data, hora, titulo, descricao, idAula, idUsuario],
-  );
+  return withTransaction(async (connection) => {
+    const { rows: aulas } = await connection.query(
+      `
+        SELECT ca.id_calendario
+        FROM calendario ca
+        INNER JOIN monitor m ON m.id_monitor = ca.monitor_id
+        WHERE ca.id_calendario = $1
+          AND m.usuario_id = $2
+        FOR UPDATE OF ca
+      `,
+      [idAula, idUsuario],
+    );
 
-  return rows[0] || null;
+    if (!aulas[0]) {
+      return null;
+    }
+
+    const { rows: inscritos } = await connection.query(
+      `
+        SELECT COUNT(*)::integer AS total
+        FROM calendario_participante
+        WHERE calendario_id = $1
+      `,
+      [idAula],
+    );
+
+    if (inscritos[0].total > limiteAlunos) {
+      return { limiteInsuficiente: true };
+    }
+
+    const { rows } = await connection.query(
+      `
+        UPDATE calendario
+        SET
+          data_hora = $1::date + $2::time,
+          titulo = $3,
+          descricao = $4,
+          limite_alunos = $5
+        WHERE id_calendario = $6
+        RETURNING id_calendario AS id
+      `,
+      [data, hora, titulo, descricao, limiteAlunos, idAula],
+    );
+
+    return rows[0] || null;
+  });
 }
 
 export async function deleteAulaMonitor(idAula, idUsuario) {
