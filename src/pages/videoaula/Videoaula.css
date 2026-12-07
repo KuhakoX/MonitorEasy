@@ -139,6 +139,7 @@
   min-height: 0;
   align-content: center;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-auto-rows: auto;
   gap: 12px;
   overflow: auto;
   border: 1px solid rgba(148, 163, 184, 0.1);
@@ -155,7 +156,13 @@
   position: relative;
   display: flex;
   min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
   aspect-ratio: 16 / 9;
+  align-self: center;
+  justify-self: center;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -167,7 +174,6 @@
 
 .videoaula-tile-screen {
   grid-column: 1 / -1;
-  max-height: 100%;
   background: #070a0f;
 }
 
@@ -175,11 +181,18 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
 }
 
-.videoaula-tile-screen video {
-  object-fit: contain;
+@supports (width: 1cqh) {
+  .videoaula-stage {
+    container-type: size;
+  }
+
+  .videoaula-tile {
+    width: min(100%, 177.78cqh);
+  }
 }
 
 .videoaula-tile span {
