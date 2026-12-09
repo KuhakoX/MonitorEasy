@@ -57,7 +57,6 @@
 .videoaula-board-toolbar button:focus-visible,
 .videoaula-board-note-content:focus-visible,
 .videoaula-board-text-content:focus-visible,
-.videoaula-board-move-handle:focus-visible,
 .videoaula-board-resize-handle:focus-visible,
 .videoaula-board-editor button:focus-visible {
   outline: 2px solid #7dd3fc;
@@ -118,7 +117,7 @@
   background: #facc15;
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
   color: #29210b;
-  padding: 26px 8px 8px;
+  padding: 0;
 }
 
 .videoaula-board-note.is-selected,
@@ -134,20 +133,22 @@
 
 .videoaula-board-note-content {
   width: 100%;
-  min-height: 48px;
+  min-height: 80px;
+  box-sizing: border-box;
   border: 0;
   background: transparent;
   color: inherit;
-  cursor: text;
+  cursor: grab;
   font: inherit;
   line-height: 1.4;
   overflow-wrap: anywhere;
-  padding: 0;
+  padding: 8px;
   text-align: left;
+  touch-action: none;
+  user-select: none;
   white-space: pre-wrap;
 }
 
-.videoaula-board-move-handle,
 .videoaula-board-resize-handle {
   position: absolute;
   z-index: 2;
@@ -159,22 +160,10 @@
   border-radius: 5px;
   background: rgba(15, 23, 42, 0.82);
   color: #f8fafc;
-  cursor: grab;
   padding: 0;
   touch-action: none;
 }
 
-.videoaula-board-move-handle {
-  top: 3px;
-  right: 3px;
-}
-
-.videoaula-board-move-handle:active,
-.videoaula-board-resize-handle:active {
-  cursor: grabbing;
-}
-
-.videoaula-board-move-handle svg,
 .videoaula-board-resize-handle svg {
   width: 15px;
   height: 15px;
@@ -212,18 +201,21 @@
   border: 0;
   background: transparent;
   color: inherit;
-  cursor: text;
   font: inherit;
   line-height: 1.4;
   overflow-wrap: anywhere;
   padding: 0;
   text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   white-space: pre-wrap;
 }
 
-.videoaula-board-text .videoaula-board-move-handle {
-  top: -4px;
-  left: -27px;
+.videoaula-board-note-content:active,
+.videoaula-board-text-content:active,
+.videoaula-board-image:active {
+  cursor: grabbing;
 }
 
 .videoaula-board-image {
@@ -231,6 +223,7 @@
   overflow: visible;
   border: 1px solid rgba(148, 163, 184, 0.25);
   background: #111a26;
+  cursor: grab;
   touch-action: none;
 }
 
@@ -252,11 +245,6 @@
   font-size: 11px;
   padding: 8px;
   text-align: center;
-}
-
-.videoaula-board-image .videoaula-board-move-handle {
-  top: 4px;
-  right: 4px;
 }
 
 .videoaula-board-editor {

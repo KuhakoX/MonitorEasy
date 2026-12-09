@@ -45,16 +45,6 @@ function distanciaPontoSegmento(ponto, inicio, fim) {
   return Math.hypot(ponto.x - x, ponto.y - y);
 }
 
-function IconeMovimento() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      {[4, 8, 12].flatMap((y) =>
-        [5, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1" />),
-      )}
-    </svg>
-  );
-}
-
 function IconeRedimensionar() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -166,6 +156,50 @@ function QuadroColaborativo({
       editorInputRef.current?.focus();
     }
   }, [editorId]);
+
+  useEffect(() => {
+    if (!elementoSelecionado || editor) {
+      return undefined;
+    }
+
+    function excluirSelecionado(event) {
+      if (event.key !== "Delete" || event.defaultPrevented) {
+        return;
+      }
+
+      const alvo = event.target;
+      if (
+        alvo instanceof HTMLElement &&
+        (alvo.isContentEditable ||
+          alvo.closest("input, textarea, select, [contenteditable='true']"))
+      ) {
+        return;
+      }
+
+      const colecao =
+        elementoSelecionado.tipo === "nota"
+          ? estado.notes
+          : elementoSelecionado.tipo === "texto"
+            ? estado.texts
+            : elementoSelecionado.tipo === "imagem"
+              ? estado.images
+              : [];
+      if (!colecao.some((item) => item.id === elementoSelecionado.id)) {
+        setElementoSelecionado(null);
+        return;
+      }
+
+      event.preventDefault();
+      onOperacao({
+        type: "element:delete",
+        id: elementoSelecionado.id,
+      });
+      setElementoSelecionado(null);
+    }
+
+    window.addEventListener("keydown", excluirSelecionado);
+    return () => window.removeEventListener("keydown", excluirSelecionado);
+  }, [elementoSelecionado, editor, estado, onOperacao]);
 
   function pontoNoQuadro(event) {
     const retangulo = canvasRef.current.getBoundingClientRect();
@@ -347,9 +381,8 @@ function QuadroColaborativo({
   }
 
   function iniciarMovimento(event, tipoVista, tipoOperacao, item) {
-    event.preventDefault();
     event.stopPropagation();
-    if (event.button !== 0) {
+    if (event.button !== 0 || ferramenta === "apagar") {
       return;
     }
 
@@ -612,21 +645,14 @@ function QuadroColaborativo({
               }}
             >
               <button
-                className="videoaula-board-move-handle"
+                className="videoaula-board-note-content"
                 type="button"
-                aria-label="Arrastar para mover a nota"
                 onPointerDown={(event) =>
                   iniciarMovimento(event, "nota", "note", nota)
                 }
                 onPointerMove={moverGesto}
                 onPointerUp={finalizarGesto}
                 onPointerCancel={finalizarGesto}
-              >
-                <IconeMovimento />
-              </button>
-              <button
-                className="videoaula-board-note-content"
-                type="button"
                 onClick={() => selecionarOuApagar("nota", nota)}
                 onDoubleClick={() => abrirEditor("nota", nota)}
               >
@@ -652,21 +678,14 @@ function QuadroColaborativo({
               }}
             >
               <button
-                className="videoaula-board-move-handle"
+                className="videoaula-board-text-content"
                 type="button"
-                aria-label="Arrastar para mover o texto"
                 onPointerDown={(event) =>
                   iniciarMovimento(event, "texto", "text", texto)
                 }
                 onPointerMove={moverGesto}
                 onPointerUp={finalizarGesto}
                 onPointerCancel={finalizarGesto}
-              >
-                <IconeMovimento />
-              </button>
-              <button
-                className="videoaula-board-text-content"
-                type="button"
                 onClick={() => selecionarOuApagar("texto", texto)}
                 onDoubleClick={() => abrirEditor("texto", texto)}
               >
@@ -691,19 +710,24 @@ function QuadroColaborativo({
                 width: imagem.width * visualizacao.escala,
                 height: imagem.height * visualizacao.escala,
               }}
+              onPointerDown={(event) =>
+                iniciarMovimento(event, "imagem", "image", imagem)
+              }
+              onPointerMove={moverGesto}
+              onPointerUp={finalizarGesto}
+              onPointerCancel={finalizarGesto}
+              onClick={() => selecionarOuApagar("imagem", imagem)}
             >
               {imageUrls[imagem.id] ? (
                 <img
                   src={imageUrls[imagem.id]}
                   alt="Imagem no quadro"
                   draggable="false"
-                  onClick={() => selecionarOuApagar("imagem", imagem)}
                 />
               ) : (
                 <div
                   className="videoaula-board-image-placeholder"
                   role="status"
-                  onClick={() => selecionarOuApagar("imagem", imagem)}
                 >
                   {transferencia?.error ||
                     (transferencia?.progress >= 0
@@ -711,19 +735,6 @@ function QuadroColaborativo({
                       : "Carregando imagem...")}
                 </div>
               )}
-              <button
-                className="videoaula-board-move-handle"
-                type="button"
-                aria-label="Arrastar para mover a imagem"
-                onPointerDown={(event) =>
-                  iniciarMovimento(event, "imagem", "image", imagem)
-                }
-                onPointerMove={moverGesto}
-                onPointerUp={finalizarGesto}
-                onPointerCancel={finalizarGesto}
-              >
-                <IconeMovimento />
-              </button>
               {selecionada && (
                 <button
                   className="videoaula-board-resize-handle"
