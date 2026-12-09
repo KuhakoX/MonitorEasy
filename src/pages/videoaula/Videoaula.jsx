@@ -6,12 +6,16 @@ import QuadroColaborativo from "./VideoaulaBoard";
 import {
   applyBoardOperation,
   createEmptyBoardState,
+  IMAGE_MIME_TYPES,
+  MAX_IMAGE_BYTES,
   mergeBoardSnapshot,
+  validarArquivoImagem,
 } from "./boardState.js";
 import { isVisibleTrackPublication } from "./videoaulaTracks.js";
 import "./Videoaula.css";
 
 const TAMANHO_PARTE_QUADRO = 6000;
+const TOPICO_IMAGEM_QUADRO = "monitoreasy-board-image";
 
 function gerarId() {
   return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
@@ -28,6 +32,44 @@ function converterBase64(bytes) {
 function decodificarBase64(valor) {
   const binario = atob(valor);
   return Uint8Array.from(binario, (caractere) => caractere.charCodeAt(0));
+}
+
+function progressoNormalizado(valor) {
+  if (!Number.isFinite(valor)) {
+    return 0;
+  }
+  const fracao = valor > 1 ? valor / 100 : valor;
+  return Math.min(1, Math.max(0, fracao));
+}
+
+function idImagemValido(valor) {
+  return (
+    typeof valor === "string" &&
+    valor.length > 0 &&
+    valor.length <= 160 &&
+    /^[a-zA-Z0-9._-]+$/.test(valor)
+  );
+}
+
+async function enviarArquivoImagem(
+  room,
+  id,
+  blob,
+  destinatarios,
+  aoProgredir,
+) {
+  const arquivo = new File([blob], id, { type: blob.type });
+  const opcoes = {
+    topic: TOPICO_IMAGEM_QUADRO,
+    mimeType: blob.type,
+    compress: false,
+    onProgress: (progress) =>
+      aoProgredir(progressoNormalizado(progress)),
+  };
+  if (destinatarios) {
+    opcoes.destinationIdentities = destinatarios;
+  }
+  await room.localParticipant.sendFile(arquivo, opcoes);
 }
 
 function VideoTrack({ item, focused, onFocusToggle }) {
@@ -204,6 +246,7 @@ function VideoaulaSala({ id }) {
   const boardStateRef = useRef(createEmptyBoardState());
   const boardSyncRequestsRef = useRef(new Map());
   const boardSnapshotChunksRef = useRef(new Map());
+  const imageAssetsRef = useRef(new Map());
   const [estado, setEstado] = useState("connecting");
   const [erro, setErro] = useState("");
   const [aula, setAula] = useState(null);
@@ -219,6 +262,8 @@ function VideoaulaSala({ id }) {
   const [quadroAberto, setQuadroAberto] = useState(false);
   const [focoTrackSid, setFocoTrackSid] = useState(null);
   const [estadoQuadro, setEstadoQuadro] = useState(createEmptyBoardState);
+  const [imageUrls, setImageUrls] = useState({});
+  const [transferenciasImagem, setTransferenciasImagem] = useState({});
 
   function atualizarEstadoQuadro(atualizador) {
     const proximo = atualizador(boardStateRef.current);
@@ -245,10 +290,94 @@ function VideoaulaSala({ id }) {
       );
   }
 
+  function atualizarTransferenciaImagem(id, atualizacao) {
+    setTransferenciasImagem((atuais) => ({
+      ...atuais,
+      [id]: { ...atuais[id], ...atualizacao },
+    }));
+  }
+
+  function registrarAssetImagem(id, blob) {
+    const anterior = imageAssetsRef.current.get(id);
+    if (anterior) {
+      URL.revokeObjectURL(anterior.url);
+    }
+
+    const url = URL.createObjectURL(blob);
+    imageAssetsRef.current.set(id, { blob, url });
+    setImageUrls((atuais) => ({ ...atuais, [id]: url }));
+  }
+
+  async function adicionarImagemQuadro(file, position) {
+    const erroArquivo = validarArquivoImagem(file);
+    if (erroArquivo) {
+      setErro(erroArquivo);
+      return;
+    }
+
+    const imagem = {
+      id: gerarId(),
+      ...position,
+      mimeType: file.type,
+      size: file.size,
+      updatedAt: Date.now(),
+    };
+    const operacao = { type: "image:upsert", image: imagem };
+    registrarAssetImagem(imagem.id, file);
+    atualizarEstadoQuadro((atual) => applyBoardOperation(atual, operacao));
+    atualizarTransferenciaImagem(imagem.id, {
+      status: "enviando",
+      progress: 0,
+    });
+
+    const room = roomRef.current;
+    if (!room) {
+      atualizarTransferenciaImagem(imagem.id, {
+        status: "concluida",
+        progress: 1,
+      });
+      return;
+    }
+
+    try {
+      await room.localParticipant.publishData(
+        new TextEncoder().encode(JSON.stringify({
+          type: "board:operation",
+          operation: operacao,
+        })),
+        { reliable: true },
+      );
+      await enviarArquivoImagem(
+        room,
+        imagem.id,
+        file,
+        undefined,
+        (progress) =>
+          atualizarTransferenciaImagem(imagem.id, {
+            status: "enviando",
+            progress,
+          }),
+      );
+      atualizarTransferenciaImagem(imagem.id, {
+        status: "concluida",
+        progress: 1,
+      });
+    } catch (error) {
+      atualizarTransferenciaImagem(imagem.id, {
+        status: "erro",
+        error: "Falha ao enviar",
+      });
+      setErro(
+        error.message || "Não foi possível compartilhar a imagem na sala.",
+      );
+    }
+  }
+
   useEffect(() => {
     let ativa = true;
     let room;
     let boardSyncTimer;
+    const imageAssets = imageAssetsRef.current;
     boardSyncRequestsRef.current.clear();
     boardSnapshotChunksRef.current.clear();
 
@@ -268,8 +397,58 @@ function VideoaulaSala({ id }) {
         }
 
         setAula(dadosToken.aula);
-        room = new Room();
+        room = new Room({
+          dataStream: {
+            maxPayloadByteLength: MAX_IMAGE_BYTES,
+            maxOpenStreamsPerParticipant: 4,
+          },
+        });
         roomRef.current = room;
+        room.registerByteStreamHandler(TOPICO_IMAGEM_QUADRO, (reader) => {
+          const imageId = reader.info.name;
+          const mimeType = reader.info.mimeType;
+          if (!idImagemValido(imageId) || !IMAGE_MIME_TYPES.has(mimeType)) {
+            setErro("A sala enviou um arquivo de imagem inválido.");
+            void reader.readAll().catch((error) =>
+              setErro(
+                error.message || "Não foi possível descartar a transferência inválida.",
+              ),
+            );
+            return;
+          }
+
+          atualizarTransferenciaImagem(imageId, {
+            status: "recebendo",
+            progress: 0,
+          });
+          reader.onProgress = (progress) =>
+            atualizarTransferenciaImagem(imageId, {
+              status: "recebendo",
+              progress: progressoNormalizado(progress),
+            });
+          void reader
+            .readAll()
+            .then((partes) => {
+              const blob = new Blob(partes, { type: mimeType });
+              if (blob.size > MAX_IMAGE_BYTES || blob.size === 0) {
+                throw new Error("A imagem recebida excede o limite de 10 MB.");
+              }
+              registrarAssetImagem(imageId, blob);
+              atualizarTransferenciaImagem(imageId, {
+                status: "concluida",
+                progress: 1,
+              });
+            })
+            .catch((error) => {
+              atualizarTransferenciaImagem(imageId, {
+                status: "erro",
+                error: "Falha ao receber",
+              });
+              setErro(
+                error.message || "Não foi possível receber a imagem do quadro.",
+              );
+            });
+        });
 
         const atualizarTracks = () => {
           const participantes = [
@@ -370,6 +549,32 @@ function VideoaulaSala({ id }) {
               },
               [destinatario],
             );
+          }
+
+          for (const imagem of boardStateRef.current.images) {
+            const asset = imageAssets.get(imagem.id);
+            if (!asset) {
+              continue;
+            }
+            atualizarTransferenciaImagem(imagem.id, {
+              status: "enviando",
+              progress: 0,
+            });
+            await enviarArquivoImagem(
+              room,
+              imagem.id,
+              asset.blob,
+              [destinatario],
+              (progress) =>
+                atualizarTransferenciaImagem(imagem.id, {
+                  status: "enviando",
+                  progress,
+                }),
+            );
+            atualizarTransferenciaImagem(imagem.id, {
+              status: "concluida",
+              progress: 1,
+            });
           }
         };
 
@@ -532,8 +737,13 @@ function VideoaulaSala({ id }) {
     return () => {
       ativa = false;
       clearTimeout(boardSyncTimer);
+      roomRef.current?.unregisterByteStreamHandler(TOPICO_IMAGEM_QUADRO);
       roomRef.current?.disconnect();
       roomRef.current = null;
+      for (const asset of imageAssets.values()) {
+        URL.revokeObjectURL(asset.url);
+      }
+      imageAssets.clear();
     };
   }, [id]);
 
@@ -692,7 +902,11 @@ function VideoaulaSala({ id }) {
             {quadroAberto && (
               <QuadroColaborativo
                 estado={estadoQuadro}
+                imageUrls={imageUrls}
+                transferenciasImagem={transferenciasImagem}
                 onOperacao={publicarOperacaoQuadro}
+                onAdicionarImagem={adicionarImagemQuadro}
+                onAviso={setErro}
                 onVoltar={() => setQuadroAberto(false)}
               />
             )}

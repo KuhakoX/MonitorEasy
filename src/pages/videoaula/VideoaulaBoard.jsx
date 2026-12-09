@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { validarArquivoImagem } from "./boardState.js";
 import "./VideoaulaBoard.css";
 
 const CORES_QUADRO = ["#38bdf8", "#facc15", "#fb7185", "#f8fafc"];
 const MAX_PONTOS = 180;
+const MAX_TEXTO = 500;
 
 function limitarPontos(pontos) {
   if (pontos.length <= MAX_PONTOS) {
@@ -17,6 +19,10 @@ function limitarPontos(pontos) {
 
 function gerarId() {
   return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+}
+
+function timestampAtual() {
+  return Date.now();
 }
 
 function distanciaPontoSegmento(ponto, inicio, fim) {
@@ -39,18 +45,48 @@ function distanciaPontoSegmento(ponto, inicio, fim) {
   return Math.hypot(ponto.x - x, ponto.y - y);
 }
 
-function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
+function IconeMovimento() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      {[4, 8, 12].flatMap((y) =>
+        [5, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1" />),
+      )}
+    </svg>
+  );
+}
+
+function IconeRedimensionar() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M5 11h6V5M5 11l6-6" />
+    </svg>
+  );
+}
+
+function QuadroColaborativo({
+  estado,
+  imageUrls,
+  transferenciasImagem,
+  onOperacao,
+  onAdicionarImagem,
+  onAviso,
+  onVoltar,
+}) {
   const canvasRef = useRef(null);
+  const boardRef = useRef(null);
   const desenhoRef = useRef(() => {});
   const gestoRef = useRef(null);
-  const notaInputRef = useRef(null);
+  const editorInputRef = useRef(null);
+  const ultimoPontoRef = useRef(null);
   const [ferramenta, setFerramenta] = useState("pan");
   const [cor, setCor] = useState(CORES_QUADRO[0]);
   const [visualizacao, setVisualizacao] = useState({ x: 0, y: 0, escala: 1 });
   const [desenhoAtual, setDesenhoAtual] = useState(null);
-  const [editorNota, setEditorNota] = useState(null);
+  const [editor, setEditor] = useState(null);
+  const [elementoSelecionado, setElementoSelecionado] = useState(null);
+  const [previaElemento, setPreviaElemento] = useState(null);
   const [tamanho, setTamanho] = useState({ largura: 0, altura: 0 });
-  const editorNotaId = editorNota?.id;
+  const editorId = editor?.id;
 
   const desenharCanvas = () => {
     const canvas = canvasRef.current;
@@ -126,10 +162,10 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
   }, [estado, visualizacao, desenhoAtual]);
 
   useEffect(() => {
-    if (editorNotaId) {
-      notaInputRef.current?.focus();
+    if (editorId) {
+      editorInputRef.current?.focus();
     }
-  }, [editorNotaId]);
+  }, [editorId]);
 
   function pontoNoQuadro(event) {
     const retangulo = canvasRef.current.getBoundingClientRect();
@@ -137,6 +173,92 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
       x: (event.clientX - retangulo.left - visualizacao.x) / visualizacao.escala,
       y: (event.clientY - retangulo.top - visualizacao.y) / visualizacao.escala,
     };
+  }
+
+  function pontoCentral() {
+    return {
+      x: (tamanho.largura / 2 - visualizacao.x) / visualizacao.escala,
+      y: (tamanho.altura / 2 - visualizacao.y) / visualizacao.escala,
+    };
+  }
+
+  function abrirEditor(tipo, item) {
+    setEditor({
+      tipo,
+      id: item?.id || gerarId(),
+      x: item?.x ?? pontoCentral().x,
+      y: item?.y ?? pontoCentral().y,
+      text: item?.text || "",
+      color: item?.color || cor,
+    });
+  }
+
+  async function adicionarArquivoImagem(file, ponto) {
+    const erro = validarArquivoImagem(file);
+    if (erro) {
+      onAviso(erro);
+      return;
+    }
+
+    try {
+      const bitmap = await createImageBitmap(file);
+      const ajuste = Math.min(1, 480 / bitmap.width, 340 / bitmap.height);
+      const width = Math.max(1, Math.round(bitmap.width * ajuste));
+      const height = Math.max(1, Math.round(bitmap.height * ajuste));
+      bitmap.close();
+      await onAdicionarImagem(file, {
+        x: ponto.x,
+        y: ponto.y,
+        width,
+        height,
+      });
+    } catch (error) {
+      onAviso(error.message || "Não foi possível abrir esta imagem.");
+    }
+  }
+
+  function adicionarArquivosImagem(files, ponto) {
+    [...files].forEach((file, index) => {
+      void adicionarArquivoImagem(file, {
+        x: ponto.x + index * 24,
+        y: ponto.y + index * 24,
+      });
+    });
+  }
+
+  function colarImagem(event) {
+    const alvo = event.target;
+    if (
+      alvo instanceof HTMLElement &&
+      alvo.closest("input, textarea, [contenteditable='true']")
+    ) {
+      return;
+    }
+
+    const imagens = [...(event.clipboardData?.items || [])]
+      .filter((item) => item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+    if (!imagens.length) {
+      return;
+    }
+
+    event.preventDefault();
+    adicionarArquivosImagem(
+      imagens,
+      ultimoPontoRef.current || pontoCentral(),
+    );
+  }
+
+  function soltarImagem(event) {
+    event.preventDefault();
+    if (!event.dataTransfer.files.length) {
+      return;
+    }
+    adicionarArquivosImagem(
+      event.dataTransfer.files,
+      pontoNoQuadro(event),
+    );
   }
 
   function apagarNoPonto(ponto) {
@@ -147,8 +269,25 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
         ponto.y >= item.y - 12 &&
         ponto.y <= item.y + 132,
     );
-    if (nota) {
-      onOperacao({ type: "element:delete", id: nota.id });
+    const texto = estado.texts.find(
+      (item) =>
+        ponto.x >= item.x - 12 &&
+        ponto.x <= item.x + 280 &&
+        ponto.y >= item.y - 12 &&
+        ponto.y <= item.y + 72,
+    );
+    const imagem = estado.images.find(
+      (item) =>
+        ponto.x >= item.x &&
+        ponto.x <= item.x + item.width &&
+        ponto.y >= item.y &&
+        ponto.y <= item.y + item.height,
+    );
+    const alvo = nota || texto || imagem;
+
+    if (alvo) {
+      onOperacao({ type: "element:delete", id: alvo.id });
+      setElementoSelecionado(null);
       return;
     }
 
@@ -176,18 +315,14 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
     }
 
     const ponto = pontoNoQuadro(event);
-    if (ferramenta === "nota") {
-      setEditorNota({
-        id: gerarId(),
-        x: ponto.x,
-        y: ponto.y,
-        text: "",
-        nova: true,
-      });
+    ultimoPontoRef.current = ponto;
+    if (ferramenta === "nota" || ferramenta === "texto") {
+      abrirEditor(ferramenta, { ...ponto });
       setFerramenta("pan");
       return;
     }
 
+    event.currentTarget.focus?.();
     event.currentTarget.setPointerCapture(event.pointerId);
     if (ferramenta === "desenhar") {
       const traco = { id: gerarId(), points: [ponto], color: cor };
@@ -202,6 +337,7 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
       return;
     }
 
+    setElementoSelecionado(null);
     gestoRef.current = {
       tipo: "pan",
       x: event.clientX,
@@ -210,14 +346,57 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
     };
   }
 
+  function iniciarMovimento(event, tipoVista, tipoOperacao, item) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.button !== 0) {
+      return;
+    }
+
+    const ponto = pontoNoQuadro(event);
+    setElementoSelecionado({ tipo: tipoVista, id: item.id });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    gestoRef.current = {
+      tipo: "mover-elemento",
+      elementoTipo: tipoVista,
+      operacaoTipo: tipoOperacao,
+      id: item.id,
+      pontoInicial: ponto,
+      xInicial: item.x,
+      yInicial: item.y,
+      widthInicial: item.width,
+      heightInicial: item.height,
+    };
+  }
+
+  function iniciarRedimensionamento(event, imagem) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.button !== 0) {
+      return;
+    }
+
+    const ponto = pontoNoQuadro(event);
+    setElementoSelecionado({ tipo: "imagem", id: imagem.id });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    gestoRef.current = {
+      tipo: "redimensionar-imagem",
+      id: imagem.id,
+      pontoInicial: ponto,
+      widthInicial: imagem.width,
+      heightInicial: imagem.height,
+    };
+  }
+
   function moverGesto(event) {
+    const ponto = pontoNoQuadro(event);
+    ultimoPontoRef.current = ponto;
     const gesto = gestoRef.current;
     if (!gesto) {
       return;
     }
 
     if (gesto.tipo === "desenhar") {
-      const ponto = pontoNoQuadro(event);
       const anterior = gesto.pontos[gesto.pontos.length - 1];
       if (Math.hypot(ponto.x - anterior.x, ponto.y - anterior.y) < 1.5) {
         return;
@@ -225,13 +404,36 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
       gesto.pontos = [...gesto.pontos, ponto];
       setDesenhoAtual({ ...gesto.traco, points: gesto.pontos });
     } else if (gesto.tipo === "apagar") {
-      apagarNoPonto(pontoNoQuadro(event));
-    } else {
+      apagarNoPonto(ponto);
+    } else if (gesto.tipo === "pan") {
       setVisualizacao({
         ...gesto.visualizacao,
         x: gesto.visualizacao.x + event.clientX - gesto.x,
         y: gesto.visualizacao.y + event.clientY - gesto.y,
       });
+    } else if (gesto.tipo === "mover-elemento") {
+      const previa = {
+        tipo: gesto.elementoTipo,
+        id: gesto.id,
+        x: gesto.xInicial + ponto.x - gesto.pontoInicial.x,
+        y: gesto.yInicial + ponto.y - gesto.pontoInicial.y,
+      };
+      gesto.previa = previa;
+      setPreviaElemento(previa);
+    } else if (gesto.tipo === "redimensionar-imagem") {
+      const width = Math.max(
+        80,
+        gesto.widthInicial + ponto.x - gesto.pontoInicial.x,
+      );
+      const escala = width / gesto.widthInicial;
+      const previa = {
+        tipo: "imagem",
+        id: gesto.id,
+        width,
+        height: gesto.heightInicial * escala,
+      };
+      gesto.previa = previa;
+      setPreviaElemento(previa);
     }
   }
 
@@ -245,9 +447,26 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
           points: limitarPontos(gesto.pontos),
         },
       });
+    } else if (gesto?.tipo === "mover-elemento" && gesto.previa) {
+      onOperacao({
+        type: `${gesto.operacaoTipo}:move`,
+        id: gesto.id,
+        x: gesto.previa.x,
+        y: gesto.previa.y,
+        updatedAt: timestampAtual(),
+      });
+    } else if (gesto?.tipo === "redimensionar-imagem" && gesto.previa) {
+      onOperacao({
+        type: "image:resize",
+        id: gesto.id,
+        width: gesto.previa.width,
+        height: gesto.previa.height,
+        updatedAt: timestampAtual(),
+      });
     }
     gestoRef.current = null;
     setDesenhoAtual(null);
+    setPreviaElemento(null);
   }
 
   function aplicarZoom(fator, ancora) {
@@ -274,41 +493,73 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
     });
   }
 
-  function salvarNota(event) {
+  function salvarEditor(event) {
     event.preventDefault();
-    const texto = editorNota?.text.trim();
+    const texto = editor?.text.trim().slice(0, MAX_TEXTO);
     if (!texto) {
-      setEditorNota(null);
+      setEditor(null);
       return;
     }
 
-    onOperacao({
-      type: "note:upsert",
-      note: {
-        id: editorNota.id,
-        x: editorNota.x,
-        y: editorNota.y,
-        text: texto.slice(0, 500),
-        updatedAt: Date.now(),
-      },
-    });
-    setEditorNota(null);
+    if (editor.tipo === "nota") {
+      onOperacao({
+        type: "note:upsert",
+        note: {
+          id: editor.id,
+          x: editor.x,
+          y: editor.y,
+          text: texto,
+          updatedAt: Date.now(),
+        },
+      });
+    } else {
+      onOperacao({
+        type: "text:upsert",
+        text: {
+          id: editor.id,
+          x: editor.x,
+          y: editor.y,
+          text: texto,
+          color: editor.color,
+          updatedAt: Date.now(),
+        },
+      });
+    }
+    setEditor(null);
   }
 
-  const notaEditorEsquerda = Math.min(
-    Math.max(8, visualizacao.x + (editorNota?.x || 0) * visualizacao.escala),
+  function visualizarElemento(tipo, item) {
+    if (previaElemento?.tipo !== tipo || previaElemento.id !== item.id) {
+      return item;
+    }
+    return { ...item, ...previaElemento };
+  }
+
+  function selecionarOuApagar(tipo, item) {
+    if (ferramenta === "apagar") {
+      onOperacao({ type: "element:delete", id: item.id });
+      setElementoSelecionado(null);
+      return;
+    }
+    setElementoSelecionado({ tipo, id: item.id });
+  }
+
+  const editorEsquerda = Math.min(
+    Math.max(8, visualizacao.x + (editor?.x || 0) * visualizacao.escala),
     Math.max(8, tamanho.largura - 232),
   );
-  const notaEditorTopo = Math.min(
-    Math.max(8, visualizacao.y + (editorNota?.y || 0) * visualizacao.escala),
+  const editorTopo = Math.min(
+    Math.max(8, visualizacao.y + (editor?.y || 0) * visualizacao.escala),
     Math.max(8, tamanho.altura - 190),
   );
 
   return (
     <section
+      ref={boardRef}
       className="videoaula-board"
       id="videoaula-board"
       aria-label="Quadro colaborativo"
+      onPaste={colarImagem}
     >
       <header className="videoaula-board-header">
         <div>
@@ -330,65 +581,193 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
           backgroundPosition: `${visualizacao.x}px ${visualizacao.y}px`,
           backgroundSize: `${24 * visualizacao.escala}px ${24 * visualizacao.escala}px`,
         }}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={soltarImagem}
       >
         <canvas
           ref={canvasRef}
           className="videoaula-board-canvas"
           aria-label="Área de desenho compartilhada"
+          tabIndex={0}
           onPointerDown={iniciarGesto}
           onPointerMove={moverGesto}
           onPointerUp={finalizarGesto}
           onPointerCancel={finalizarGesto}
           onWheel={ampliarNoCursor}
         />
-        {estado.notes.map((nota) => (
-          <button
-            className="videoaula-board-note"
-            key={nota.id}
-            style={{
-              left: visualizacao.x + nota.x * visualizacao.escala,
-              top: visualizacao.y + nota.y * visualizacao.escala,
-              width: 184 * visualizacao.escala,
-              fontSize: 13 * visualizacao.escala,
-            }}
-            type="button"
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={() =>
-              ferramenta === "apagar"
-                ? onOperacao({ type: "element:delete", id: nota.id })
-                : setEditorNota({
-                    ...nota,
-                    nova: false,
-                  })
-            }
-          >
-            {nota.text}
-          </button>
-        ))}
-        {editorNota && (
+        {estado.notes.map((itemOriginal) => {
+          const nota = visualizarElemento("nota", itemOriginal);
+          const selecionada =
+            elementoSelecionado?.tipo === "nota" &&
+            elementoSelecionado.id === nota.id;
+          return (
+            <div
+              className={`videoaula-board-note${selecionada ? " is-selected" : ""}`}
+              key={nota.id}
+              style={{
+                left: visualizacao.x + nota.x * visualizacao.escala,
+                top: visualizacao.y + nota.y * visualizacao.escala,
+                width: 184 * visualizacao.escala,
+                fontSize: 13 * visualizacao.escala,
+              }}
+            >
+              <button
+                className="videoaula-board-move-handle"
+                type="button"
+                aria-label="Arrastar para mover a nota"
+                onPointerDown={(event) =>
+                  iniciarMovimento(event, "nota", "note", nota)
+                }
+                onPointerMove={moverGesto}
+                onPointerUp={finalizarGesto}
+                onPointerCancel={finalizarGesto}
+              >
+                <IconeMovimento />
+              </button>
+              <button
+                className="videoaula-board-note-content"
+                type="button"
+                onClick={() => selecionarOuApagar("nota", nota)}
+                onDoubleClick={() => abrirEditor("nota", nota)}
+              >
+                {nota.text}
+              </button>
+            </div>
+          );
+        })}
+        {estado.texts.map((itemOriginal) => {
+          const texto = visualizarElemento("texto", itemOriginal);
+          const selecionado =
+            elementoSelecionado?.tipo === "texto" &&
+            elementoSelecionado.id === texto.id;
+          return (
+            <div
+              className={`videoaula-board-text${selecionado ? " is-selected" : ""}`}
+              key={texto.id}
+              style={{
+                left: visualizacao.x + texto.x * visualizacao.escala,
+                top: visualizacao.y + texto.y * visualizacao.escala,
+                fontSize: 16 * visualizacao.escala,
+                color: texto.color,
+              }}
+            >
+              <button
+                className="videoaula-board-move-handle"
+                type="button"
+                aria-label="Arrastar para mover o texto"
+                onPointerDown={(event) =>
+                  iniciarMovimento(event, "texto", "text", texto)
+                }
+                onPointerMove={moverGesto}
+                onPointerUp={finalizarGesto}
+                onPointerCancel={finalizarGesto}
+              >
+                <IconeMovimento />
+              </button>
+              <button
+                className="videoaula-board-text-content"
+                type="button"
+                onClick={() => selecionarOuApagar("texto", texto)}
+                onDoubleClick={() => abrirEditor("texto", texto)}
+              >
+                {texto.text}
+              </button>
+            </div>
+          );
+        })}
+        {estado.images.map((itemOriginal) => {
+          const imagem = visualizarElemento("imagem", itemOriginal);
+          const selecionada =
+            elementoSelecionado?.tipo === "imagem" &&
+            elementoSelecionado.id === imagem.id;
+          const transferencia = transferenciasImagem[imagem.id];
+          return (
+            <div
+              className={`videoaula-board-image${selecionada ? " is-selected" : ""}`}
+              key={imagem.id}
+              style={{
+                left: visualizacao.x + imagem.x * visualizacao.escala,
+                top: visualizacao.y + imagem.y * visualizacao.escala,
+                width: imagem.width * visualizacao.escala,
+                height: imagem.height * visualizacao.escala,
+              }}
+            >
+              {imageUrls[imagem.id] ? (
+                <img
+                  src={imageUrls[imagem.id]}
+                  alt="Imagem no quadro"
+                  draggable="false"
+                  onClick={() => selecionarOuApagar("imagem", imagem)}
+                />
+              ) : (
+                <div
+                  className="videoaula-board-image-placeholder"
+                  role="status"
+                  onClick={() => selecionarOuApagar("imagem", imagem)}
+                >
+                  {transferencia?.error ||
+                    (transferencia?.progress >= 0
+                      ? `Recebendo imagem ${Math.round(transferencia.progress * 100)}%`
+                      : "Carregando imagem...")}
+                </div>
+              )}
+              <button
+                className="videoaula-board-move-handle"
+                type="button"
+                aria-label="Arrastar para mover a imagem"
+                onPointerDown={(event) =>
+                  iniciarMovimento(event, "imagem", "image", imagem)
+                }
+                onPointerMove={moverGesto}
+                onPointerUp={finalizarGesto}
+                onPointerCancel={finalizarGesto}
+              >
+                <IconeMovimento />
+              </button>
+              {selecionada && (
+                <button
+                  className="videoaula-board-resize-handle"
+                  type="button"
+                  aria-label="Redimensionar imagem"
+                  onPointerDown={(event) =>
+                    iniciarRedimensionamento(event, imagem)
+                  }
+                  onPointerMove={moverGesto}
+                  onPointerUp={finalizarGesto}
+                  onPointerCancel={finalizarGesto}
+                >
+                  <IconeRedimensionar />
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {editor && (
           <form
-            className="videoaula-board-note-editor"
-            style={{ left: notaEditorEsquerda, top: notaEditorTopo }}
+            className={`videoaula-board-editor videoaula-board-editor-${editor.tipo}`}
+            style={{ left: editorEsquerda, top: editorTopo }}
             onPointerDown={(event) => event.stopPropagation()}
-            onSubmit={salvarNota}
+            onSubmit={salvarEditor}
           >
             <textarea
-              ref={notaInputRef}
-              aria-label="Texto da nota"
-              maxLength={500}
-              value={editorNota.text}
+              ref={editorInputRef}
+              aria-label={editor.tipo === "nota" ? "Texto da nota" : "Texto livre"}
+              maxLength={MAX_TEXTO}
+              value={editor.text}
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
-                  setEditorNota(null);
+                  setEditor(null);
                 }
               }}
               onChange={(event) =>
-                setEditorNota((atual) => ({ ...atual, text: event.target.value }))
+                setEditor((atual) => ({ ...atual, text: event.target.value }))
               }
-              placeholder="Escreva uma nota..."
+              placeholder={
+                editor.tipo === "nota" ? "Escreva uma nota..." : "Digite um texto..."
+              }
             />
             <div>
-              <button type="button" onClick={() => setEditorNota(null)}>
+              <button type="button" onClick={() => setEditor(null)}>
                 Cancelar
               </button>
               <button type="submit">Salvar</button>
@@ -400,6 +779,11 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
             Clique no quadro para posicionar uma nota
           </span>
         )}
+        {ferramenta === "texto" && (
+          <span className="videoaula-board-hint">
+            Clique no quadro para posicionar um texto
+          </span>
+        )}
       </div>
 
       <footer className="videoaula-board-toolbar" aria-label="Ferramentas do quadro">
@@ -408,7 +792,7 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
           aria-pressed={ferramenta === "pan"}
           onClick={() => setFerramenta("pan")}
         >
-          Mover
+          Mover quadro
         </button>
         <button
           type="button"
@@ -444,6 +828,13 @@ function QuadroColaborativo({ estado, onOperacao, onVoltar }) {
           onClick={() => setFerramenta("nota")}
         >
           Nota
+        </button>
+        <button
+          type="button"
+          aria-pressed={ferramenta === "texto"}
+          onClick={() => setFerramenta("texto")}
+        >
+          Texto
         </button>
         <span className="videoaula-board-toolbar-divider" aria-hidden="true" />
         <button
