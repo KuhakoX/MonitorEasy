@@ -2,9 +2,35 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Room, RoomEvent, Track } from "livekit-client";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
+import QuadroColaborativo from "./VideoaulaBoard";
+import {
+  applyBoardOperation,
+  createEmptyBoardState,
+  mergeBoardSnapshot,
+} from "./boardState.js";
+import { isVisibleTrackPublication } from "./videoaulaTracks.js";
 import "./Videoaula.css";
 
-function VideoTrack({ item }) {
+const TAMANHO_PARTE_QUADRO = 6000;
+
+function gerarId() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+}
+
+function converterBase64(bytes) {
+  let binario = "";
+  for (const byte of bytes) {
+    binario += String.fromCharCode(byte);
+  }
+  return btoa(binario);
+}
+
+function decodificarBase64(valor) {
+  const binario = atob(valor);
+  return Uint8Array.from(binario, (caractere) => caractere.charCodeAt(0));
+}
+
+function VideoTrack({ item, focused, onFocusToggle }) {
   const elementRef = useRef(null);
 
   useEffect(() => {
@@ -22,7 +48,7 @@ function VideoTrack({ item }) {
 
   return (
     <article
-      className={`videoaula-tile${item.compartilhandoTela ? " videoaula-tile-screen" : ""}`}
+      className={`videoaula-tile${item.compartilhandoTela ? " videoaula-tile-screen" : ""}${focused ? " videoaula-tile-focused" : ""}`}
     >
       <video
         ref={elementRef}
@@ -31,7 +57,17 @@ function VideoTrack({ item }) {
         muted={item.local}
         aria-label={`Video de ${item.nome}`}
       />
-      <span>{item.compartilhandoTela ? `${item.nome} - tela` : item.nome}</span>
+      <span className="videoaula-tile-name">
+        {item.compartilhandoTela ? `${item.nome} - tela` : item.nome}
+      </span>
+      <BotaoControle
+        id={`foco-${item.sid}`}
+        label={focused ? "Voltar à grade de vídeos" : "Focar esta transmissão"}
+        tipo="foco"
+        pressed={focused}
+        className="videoaula-tile-focus-control"
+        onClick={() => onFocusToggle(item.sid)}
+      />
     </article>
   );
 }
@@ -108,6 +144,23 @@ function IconeControle({ tipo, ativo }) {
     );
   }
 
+  if (tipo === "quadro") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="3" y="4" width="18" height="14" rx="2" />
+        <path d="M8 21h8m-4-3v3m-5-8 3-3 2 2 3-4" />
+      </svg>
+    );
+  }
+
+  if (tipo === "foco") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3" />
+      </svg>
+    );
+  }
+
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-2" />
@@ -145,10 +198,12 @@ function BotaoControle({
   );
 }
 
-function Videoaula() {
-  const { id } = useParams();
+function VideoaulaSala({ id }) {
   const navigate = useNavigate();
   const roomRef = useRef(null);
+  const boardStateRef = useRef(createEmptyBoardState());
+  const boardSyncRequestsRef = useRef(new Map());
+  const boardSnapshotChunksRef = useRef(new Map());
   const [estado, setEstado] = useState("connecting");
   const [erro, setErro] = useState("");
   const [aula, setAula] = useState(null);
@@ -161,10 +216,41 @@ function Videoaula() {
   const [cameraAtiva, setCameraAtiva] = useState(true);
   const [telaCompartilhada, setTelaCompartilhada] = useState(false);
   const [chatAberto, setChatAberto] = useState(false);
+  const [quadroAberto, setQuadroAberto] = useState(false);
+  const [focoTrackSid, setFocoTrackSid] = useState(null);
+  const [estadoQuadro, setEstadoQuadro] = useState(createEmptyBoardState);
+
+  function atualizarEstadoQuadro(atualizador) {
+    const proximo = atualizador(boardStateRef.current);
+    boardStateRef.current = proximo;
+    setEstadoQuadro(proximo);
+  }
+
+  function publicarOperacaoQuadro(operacao) {
+    atualizarEstadoQuadro((atual) => applyBoardOperation(atual, operacao));
+    const room = roomRef.current;
+    if (!room) {
+      return;
+    }
+
+    void room.localParticipant
+      .publishData(
+        new TextEncoder().encode(
+          JSON.stringify({ type: "board:operation", operation: operacao }),
+        ),
+        { reliable: true },
+      )
+      .catch((error) =>
+        setErro(error.message || "Não foi possível compartilhar a alteração do quadro."),
+      );
+  }
 
   useEffect(() => {
     let ativa = true;
     let room;
+    let boardSyncTimer;
+    boardSyncRequestsRef.current.clear();
+    boardSnapshotChunksRef.current.clear();
 
     async function conectar() {
       try {
@@ -205,12 +291,11 @@ function Videoaula() {
             ),
           );
 
-          setTracks(
-            participantes.flatMap(({ participante, local }) =>
+          const tracksVisiveis = participantes.flatMap(({ participante, local }) =>
               [...participante.trackPublications.values()]
                 .filter(
                   (publicacao) =>
-                    publicacao.track?.kind === Track.Kind.Video,
+                    isVisibleTrackPublication(publicacao, Track.Kind.Video),
                 )
                 .map((publicacao) => ({
                   track: publicacao.track,
@@ -220,34 +305,82 @@ function Videoaula() {
                   compartilhandoTela:
                     publicacao.source === Track.Source.ScreenShare,
                 })),
-            ),
+          );
+          setTracks(tracksVisiveis);
+          setFocoTrackSid((sid) =>
+            tracksVisiveis.some((item) => item.sid === sid) ? sid : null,
           );
           setAudioTracks(
             [...room.remoteParticipants.values()].flatMap((participante) =>
-                [...participante.trackPublications.values()]
-                  .filter(
-                    (publicacao) =>
-                      publicacao.track?.kind === Track.Kind.Audio,
-                  )
-                  .map((publicacao) => ({
-                    id: publicacao.trackSid,
-                    track: publicacao.track,
-                  })),
+              [...participante.trackPublications.values()]
+                .filter(
+                  (publicacao) =>
+                    isVisibleTrackPublication(publicacao, Track.Kind.Audio),
+                )
+                .map((publicacao) => ({
+                  id: publicacao.trackSid,
+                  track: publicacao.track,
+                })),
             ),
           );
         };
 
         room.on(RoomEvent.TrackSubscribed, atualizarTracks);
         room.on(RoomEvent.TrackUnsubscribed, atualizarTracks);
+        room.on(RoomEvent.TrackMuted, atualizarTracks);
+        room.on(RoomEvent.TrackUnmuted, atualizarTracks);
         room.on(RoomEvent.LocalTrackPublished, atualizarTracks);
         room.on(RoomEvent.LocalTrackUnpublished, atualizarTracks);
         room.on(RoomEvent.ParticipantConnected, atualizarTracks);
         room.on(RoomEvent.ParticipantDisconnected, atualizarTracks);
+        const publicarMensagemQuadro = (dados, destinatarios) =>
+          room.localParticipant.publishData(
+            new TextEncoder().encode(JSON.stringify(dados)),
+            {
+              reliable: true,
+              ...(destinatarios
+                ? { destinationIdentities: destinatarios }
+                : {}),
+            },
+          );
+
+        const enviarSnapshotQuadro = async (destinatario, requestId) => {
+          const snapshotId = gerarId();
+          const bytes = new TextEncoder().encode(
+            JSON.stringify(boardStateRef.current),
+          );
+          const total = Math.max(1, Math.ceil(bytes.length / TAMANHO_PARTE_QUADRO));
+          if (total > 512) {
+            throw new Error("O quadro está grande demais para ser sincronizado.");
+          }
+
+          for (let indice = 0; indice < total; indice += 1) {
+            const parte = bytes.slice(
+              indice * TAMANHO_PARTE_QUADRO,
+              (indice + 1) * TAMANHO_PARTE_QUADRO,
+            );
+            await publicarMensagemQuadro(
+              {
+                type: "board:snapshot-chunk",
+                requestId,
+                snapshotId,
+                indice,
+                total,
+                dados: converterBase64(parte),
+              },
+              [destinatario],
+            );
+          }
+        };
+
         room.on(RoomEvent.DataReceived, (payload, participante) => {
           try {
             const recebido = JSON.parse(new TextDecoder().decode(payload));
 
-            if (typeof recebido.texto === "string") {
+            if (
+              (recebido.type === "chat" || !recebido.type) &&
+              typeof recebido.texto === "string"
+            ) {
               setMensagens((atuais) => [
                 ...atuais,
                 {
@@ -256,9 +389,90 @@ function Videoaula() {
                   texto: recebido.texto,
                 },
               ]);
+              return;
+            }
+
+            if (
+              recebido.type === "board:operation" &&
+              recebido.operation &&
+              typeof recebido.operation === "object"
+            ) {
+              atualizarEstadoQuadro((atual) =>
+                applyBoardOperation(atual, recebido.operation),
+              );
+              return;
+            }
+
+            if (
+              recebido.type === "board:snapshot-request" &&
+              typeof recebido.requestId === "string" &&
+              participante?.identity
+            ) {
+              void enviarSnapshotQuadro(
+                participante.identity,
+                recebido.requestId,
+              ).catch((error) =>
+                setErro(
+                  error.message || "Não foi possível sincronizar o quadro.",
+                ),
+              );
+              return;
+            }
+
+            if (
+              recebido.type === "board:snapshot-chunk" &&
+              typeof recebido.requestId === "string" &&
+              boardSyncRequestsRef.current.get(recebido.requestId) > Date.now() &&
+              typeof recebido.snapshotId === "string" &&
+              Number.isInteger(recebido.indice) &&
+              Number.isInteger(recebido.total) &&
+              recebido.total > 0 &&
+              recebido.total <= 512 &&
+              recebido.indice >= 0 &&
+              recebido.indice < recebido.total &&
+              typeof recebido.dados === "string" &&
+              recebido.dados.length <= 9000
+            ) {
+              let snapshot = boardSnapshotChunksRef.current.get(
+                recebido.snapshotId,
+              );
+              if (!snapshot) {
+                if (boardSnapshotChunksRef.current.size >= 16) {
+                  return;
+                }
+                snapshot = {
+                  total: recebido.total,
+                  partes: new Array(recebido.total),
+                  recebidas: 0,
+                };
+                boardSnapshotChunksRef.current.set(
+                  recebido.snapshotId,
+                  snapshot,
+                );
+              }
+              if (
+                snapshot.total !== recebido.total ||
+                snapshot.partes[recebido.indice] !== undefined
+              ) {
+                return;
+              }
+
+              snapshot.partes[recebido.indice] = recebido.dados;
+              snapshot.recebidas += 1;
+              if (snapshot.recebidas === snapshot.total) {
+                const dadosBase64 = snapshot.partes.join("");
+                const conteudo = new TextDecoder().decode(
+                  decodificarBase64(dadosBase64),
+                );
+                const dadosQuadro = JSON.parse(conteudo);
+                atualizarEstadoQuadro((atual) =>
+                  mergeBoardSnapshot(atual, dadosQuadro),
+                );
+                boardSnapshotChunksRef.current.delete(recebido.snapshotId);
+              }
             }
           } catch {
-            setErro("Uma mensagem do chat nao pode ser exibida.");
+            setErro("Uma mensagem recebida da sala não pode ser exibida.");
           }
         });
         room.on(RoomEvent.Disconnected, () => {
@@ -276,6 +490,19 @@ function Videoaula() {
 
         setEstado("connected");
         atualizarTracks();
+        const requestId = gerarId();
+        boardSyncRequestsRef.current.set(requestId, Date.now() + 20000);
+        boardSyncTimer = setTimeout(() => {
+          boardSyncRequestsRef.current.delete(requestId);
+        }, 20000);
+        try {
+          await publicarMensagemQuadro({
+            type: "board:snapshot-request",
+            requestId,
+          });
+        } catch (error) {
+          setErro(error.message || "Não foi possível solicitar a sincronização do quadro.");
+        }
 
         try {
           await room.localParticipant.setCameraEnabled(true);
@@ -304,6 +531,7 @@ function Videoaula() {
 
     return () => {
       ativa = false;
+      clearTimeout(boardSyncTimer);
       roomRef.current?.disconnect();
       roomRef.current = null;
     };
@@ -365,7 +593,7 @@ function Videoaula() {
 
     try {
       await room.localParticipant.publishData(
-        new TextEncoder().encode(JSON.stringify({ texto })),
+        new TextEncoder().encode(JSON.stringify({ type: "chat", texto })),
         { reliable: true },
       );
       setMensagens((atuais) => [
@@ -388,6 +616,11 @@ function Videoaula() {
       aula?.monitorId ? `/perfil-monitor/${aula.monitorId}` : "/",
       { replace: true },
     );
+  }
+
+  function alternarFocoTrack(sid) {
+    setFocoTrackSid((atual) => (atual === sid ? null : sid));
+    setQuadroAberto(false);
   }
 
   return (
@@ -452,19 +685,29 @@ function Videoaula() {
         <div
           className={`videoaula-layout${chatAberto ? " videoaula-layout-chat-open" : ""}`}
         >
-          <section className="videoaula-stage" aria-label="Transmissao da videoaula">
-            {estado === "connecting" && (
+          <section
+            className={`videoaula-stage${focoTrackSid ? " videoaula-stage-focused" : ""}${quadroAberto ? " videoaula-stage-board-open" : ""}`}
+            aria-label={quadroAberto ? "Quadro da videoaula" : "Transmissao da videoaula"}
+          >
+            {quadroAberto && (
+              <QuadroColaborativo
+                estado={estadoQuadro}
+                onOperacao={publicarOperacaoQuadro}
+                onVoltar={() => setQuadroAberto(false)}
+              />
+            )}
+            {!quadroAberto && estado === "connecting" && (
               <div className="videoaula-placeholder">
                 <span className="videoaula-loading-indicator" aria-hidden="true" />
                 <p>Conectando à sala...</p>
               </div>
             )}
-            {estado === "error" && (
+            {!quadroAberto && estado === "error" && (
               <p className="videoaula-placeholder">
                 Não foi possível entrar na sala. Confira a mensagem acima.
               </p>
             )}
-            {estado === "connected" && tracks.length === 0 && (
+            {!quadroAberto && estado === "connected" && tracks.length === 0 && (
               <div className="videoaula-placeholder">
                 <span className="videoaula-empty-camera" aria-hidden="true">
                   <IconeControle tipo="camera" ativo={false} />
@@ -472,9 +715,17 @@ function Videoaula() {
                 <p>Aguardando vídeo dos participantes...</p>
               </div>
             )}
-            {tracks.map((item) => (
-              <VideoTrack key={item.sid} item={item} />
-            ))}
+            {!quadroAberto &&
+              tracks
+                .filter((item) => !focoTrackSid || item.sid === focoTrackSid)
+                .map((item) => (
+                  <VideoTrack
+                    key={item.sid}
+                    item={item}
+                    focused={item.sid === focoTrackSid}
+                    onFocusToggle={alternarFocoTrack}
+                  />
+                ))}
             {audioTracks.map((item) => (
               <AudioTrack key={item.id} track={item.track} />
             ))}
@@ -579,6 +830,19 @@ function Videoaula() {
               className={chatAberto ? "videoaula-control-active" : ""}
               onClick={() => setChatAberto((aberto) => !aberto)}
             />
+            <BotaoControle
+              id="abrir-quadro"
+              label={quadroAberto ? "Voltar aos vídeos" : "Abrir quadro colaborativo"}
+              tipo="quadro"
+              pressed={quadroAberto}
+              aria-expanded={quadroAberto}
+              aria-controls="videoaula-board"
+              className={quadroAberto ? "videoaula-control-active" : ""}
+              onClick={() => {
+                setQuadroAberto((aberto) => !aberto);
+                setFocoTrackSid(null);
+              }}
+            />
             <span className="videoaula-control-divider" aria-hidden="true" />
             <BotaoControle
               id="sair-da-aula"
@@ -592,6 +856,11 @@ function Videoaula() {
       </main>
     </div>
   );
+}
+
+function Videoaula() {
+  const { id } = useParams();
+  return <VideoaulaSala key={id} id={id} />;
 }
 
 export default Videoaula;

@@ -1,0 +1,263 @@
+.videoaula-board {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 17px;
+  background: #111a26;
+}
+
+.videoaula-board-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.11);
+  padding: 11px 15px;
+}
+
+.videoaula-board-header h2 {
+  margin: 0;
+  color: #f3f6fb;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.videoaula-board-header p {
+  margin: 3px 0 0;
+  color: #8393a8;
+  font-size: 11px;
+}
+
+.videoaula-board-return,
+.videoaula-board-toolbar button {
+  min-height: 34px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 9px;
+  background: #243142;
+  color: #e5edf6;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 10px;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.videoaula-board-return:hover,
+.videoaula-board-toolbar button:hover {
+  border-color: rgba(56, 189, 248, 0.36);
+  background: #334459;
+}
+
+.videoaula-board-return:focus-visible,
+.videoaula-board-toolbar button:focus-visible,
+.videoaula-board-note:focus-visible,
+.videoaula-board-note-editor button:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.videoaula-board-surface {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  background-color: #0c131d;
+  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.29) 1px, transparent 1.5px);
+  touch-action: none;
+}
+
+.videoaula-board-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.videoaula-board-tool-pan .videoaula-board-canvas {
+  cursor: grab;
+}
+
+.videoaula-board-tool-pan .videoaula-board-canvas:active {
+  cursor: grabbing;
+}
+
+.videoaula-board-tool-desenhar .videoaula-board-canvas {
+  cursor: crosshair;
+}
+
+.videoaula-board-tool-apagar .videoaula-board-canvas {
+  cursor: cell;
+}
+
+.videoaula-board-tool-nota .videoaula-board-canvas {
+  cursor: copy;
+}
+
+.videoaula-board-note {
+  position: absolute;
+  min-height: 72px;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  border-radius: 4px;
+  background: #facc15;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+  color: #29210b;
+  cursor: text;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.videoaula-board-note-editor {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  width: 220px;
+  gap: 8px;
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: 8px;
+  background: #facc15;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 8px;
+}
+
+.videoaula-board-note-editor textarea {
+  min-height: 85px;
+  resize: vertical;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #29210b;
+  font: inherit;
+  font-size: 13px;
+}
+
+.videoaula-board-note-editor textarea::placeholder {
+  color: rgba(41, 33, 11, 0.62);
+}
+
+.videoaula-board-note-editor div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.videoaula-board-note-editor button {
+  min-height: 28px;
+  border: 1px solid rgba(41, 33, 11, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.35);
+  color: #29210b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  padding: 0 8px;
+}
+
+.videoaula-board-note-editor button[type="submit"] {
+  background: #29210b;
+  color: #fef3c7;
+}
+
+.videoaula-board-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  background: rgba(17, 26, 38, 0.9);
+  color: #d7e0eb;
+  font-size: 11px;
+  padding: 7px 10px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.videoaula-board-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.11);
+  padding: 8px;
+}
+
+.videoaula-board-toolbar > button[aria-pressed="true"]:not(.videoaula-board-color) {
+  border-color: rgba(56, 189, 248, 0.4);
+  background: #075985;
+  color: #e0f2fe;
+}
+
+.videoaula-board-toolbar .videoaula-board-color {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: var(--board-color);
+  padding: 0;
+}
+
+.videoaula-board-toolbar .videoaula-board-color[aria-pressed="true"] {
+  outline: 2px solid #e5edf6;
+  outline-offset: 2px;
+}
+
+.videoaula-board-toolbar-divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 2px;
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.videoaula-board-zoom {
+  min-width: 38px;
+  color: #a4b2c3;
+  font-size: 10px;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .videoaula-board-header {
+    align-items: flex-start;
+    padding: 9px 10px;
+  }
+
+  .videoaula-board-header p {
+    max-width: 175px;
+    line-height: 1.35;
+  }
+
+  .videoaula-board-return {
+    flex: 0 0 auto;
+    font-size: 10px;
+    padding: 0 8px;
+  }
+
+  .videoaula-board-toolbar {
+    gap: 5px;
+    padding: 7px 5px;
+  }
+
+  .videoaula-board-toolbar button {
+    min-height: 30px;
+    font-size: 10px;
+    padding: 0 7px;
+  }
+
+  .videoaula-board-toolbar .videoaula-board-color {
+    width: 18px;
+    min-height: 18px;
+    height: 18px;
+  }
+}
