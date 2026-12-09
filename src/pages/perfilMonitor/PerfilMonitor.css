@@ -326,6 +326,24 @@
   gap: 8px;
 }
 
+.perfil-monitor-calendar-agenda {
+  display: none;
+}
+
+.perfil-monitor-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.perfil-monitor-calendar-mobile-create {
+  display: none;
+}
+
 .perfil-monitor-empty-day {
   min-height: 105px;
 }
@@ -923,6 +941,10 @@
 }
 
 @media (max-width: 700px) {
+  .perfil-monitor-main {
+    padding: 28px 16px 40px;
+  }
+
   .perfil-monitor-modal {
     padding: 22px;
   }
@@ -958,20 +980,258 @@
   }
 
   .perfil-monitor-card {
+    gap: 16px;
     flex-direction: column;
+    margin-bottom: 24px;
+    padding: 24px 18px;
     text-align: center;
+  }
+
+  .perfil-monitor-info {
+    min-width: 0;
+  }
+
+  .perfil-monitor-info h2 {
+    font-size: 27px;
+    overflow-wrap: anywhere;
+  }
+
+  .perfil-monitor-info p {
+    font-size: 14px;
+    overflow-wrap: anywhere;
   }
 
   .perfil-monitor-details {
     justify-content: center;
   }
 
-  .perfil-monitor-calendar-card {
-    overflow-x: auto;
+  .perfil-monitor-rating,
+  .perfil-monitor-media-avaliacoes {
+    justify-content: center;
   }
 
-  .perfil-monitor-calendar-grid,
-  .perfil-monitor-weekdays {
-    min-width: 680px;
+  .perfil-monitor-tabs {
+    position: sticky;
+    top: 8px;
+    z-index: 5;
+    margin-bottom: 16px;
+  }
+
+  .perfil-monitor-calendar-card,
+  .perfil-monitor-conteudo-card {
+    border-radius: 16px;
+  }
+
+  .perfil-monitor-calendar-card {
+    overflow: hidden;
+    padding: 18px 14px;
+  }
+
+  .perfil-monitor-calendar-header {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px auto;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .perfil-monitor-calendar-header h2 {
+    min-width: 0;
+    margin: 0;
+    font-size: 19px;
+    text-align: center;
+  }
+
+  .perfil-monitor-calendar-header button {
+    width: 38px;
+    height: 38px;
+    font-size: 23px;
+  }
+
+  .perfil-monitor-calendar-header .perfil-monitor-calendar-mobile-create {
+    display: inline-flex;
+    width: auto;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 11px;
+    white-space: nowrap;
+  }
+
+  .perfil-monitor-weekdays,
+  .perfil-monitor-calendar-grid {
+    display: none;
+  }
+
+  .perfil-monitor-calendar-agenda {
+    display: grid;
+    gap: 12px;
+  }
+
+  .perfil-monitor-calendar-agenda-empty {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 32px 12px;
+    color: #64748b;
+    text-align: center;
+  }
+
+  .perfil-monitor-calendar-agenda-empty button {
+    min-height: 42px;
+    border: 0;
+    border-radius: 9px;
+    background: #107d68;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 16px;
+  }
+
+  .perfil-monitor-calendar-agenda-day {
+    display: grid;
+    grid-template-columns: minmax(76px, 0.32fr) minmax(0, 1fr);
+    gap: 10px;
+    border: 1px solid #e4f2e8;
+    border-radius: 12px;
+    background: #fbfefc;
+    padding: 10px;
+  }
+
+  .perfil-monitor-calendar-agenda-date {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 5px;
+    color: #166534;
+    font-size: 12px;
+    font-weight: 700;
+    padding-top: 6px;
+    text-transform: capitalize;
+  }
+
+  .perfil-monitor-calendar-agenda-date time {
+    line-height: 1.4;
+  }
+
+  .perfil-monitor-calendar-agenda-date button {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    border: 1px solid #bbf7d0;
+    border-radius: 50%;
+    background: #fff;
+    color: #166534;
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .perfil-monitor-calendar-agenda-events {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .perfil-monitor-calendar-agenda-event {
+    min-width: 0;
+    border: 1px solid #d8eee0;
+    border-radius: 9px;
+    background: #fff;
+    padding: 9px;
+  }
+
+  .perfil-monitor-calendar-agenda-summary {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: #1f2937;
+    padding: 0;
+    text-align: left;
+  }
+
+  .perfil-monitor-calendar-agenda-summary time {
+    color: #107d68;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .perfil-monitor-calendar-agenda-summary > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .perfil-monitor-calendar-agenda-summary small {
+    grid-column: 2;
+    color: #64748b;
+    font-size: 11px;
+  }
+
+  .perfil-monitor-calendar-agenda-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .perfil-monitor-calendar-agenda-actions button {
+    min-height: 34px;
+    border: 1px solid #bbf7d0;
+    border-radius: 7px;
+    background: #f0fdf4;
+    color: #166534;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 0 10px;
+  }
+
+  .perfil-monitor-calendar-agenda-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+@media (max-width: 390px) {
+  .perfil-monitor-main {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .perfil-monitor-calendar-card {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .perfil-monitor-calendar-header {
+    grid-template-columns: 36px minmax(0, 1fr) 36px auto;
+    gap: 5px;
+  }
+
+  .perfil-monitor-calendar-header button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .perfil-monitor-calendar-header h2 {
+    font-size: 17px;
+  }
+
+  .perfil-monitor-calendar-header .perfil-monitor-calendar-mobile-create {
+    height: 34px;
+    font-size: 12px;
+    padding: 0 8px;
+  }
+
+  .perfil-monitor-calendar-agenda-day {
+    grid-template-columns: 66px minmax(0, 1fr);
+    gap: 7px;
+    padding: 8px;
   }
 }

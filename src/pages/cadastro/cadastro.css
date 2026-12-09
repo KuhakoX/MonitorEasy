@@ -257,3 +257,42 @@
     padding: 30px 24px;
   }
 }
+
+@media (max-width: 520px) {
+  .cadastro-main {
+    padding: 16px 12px 28px;
+  }
+
+  .cadastro-panel {
+    border-radius: 14px;
+  }
+
+  .cadastro-copy {
+    min-height: 0;
+    padding: 24px 20px;
+  }
+
+  .cadastro-copy span {
+    font-size: 12px;
+  }
+
+  .cadastro-copy h2 {
+    font-size: 27px;
+  }
+
+  .cadastro-copy p {
+    font-size: 14px;
+  }
+
+  .cadastro-form {
+    padding: 24px 20px;
+  }
+
+  .cadastro-form-header {
+    margin-bottom: 20px;
+  }
+
+  .cadastro-form-header h2 {
+    font-size: 26px;
+  }
+}

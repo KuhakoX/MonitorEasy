@@ -434,6 +434,18 @@ function PerfilMonitor() {
     setModalAulaAberto(true);
   }
 
+  function iniciarNovaAulaPeloCalendario() {
+    const hoje = new Date();
+    const mesSelecionado = `${anoAtual}-${String(mesAtual + 1).padStart(2, "0")}`;
+    const diaSelecionado = dataSelecionada.startsWith(`${mesSelecionado}-`)
+      ? Number(dataSelecionada.slice(-2))
+      : hoje.getFullYear() === anoAtual && hoje.getMonth() === mesAtual
+        ? hoje.getDate()
+        : 1;
+
+    selecionarDia(diaSelecionado);
+  }
+
   function iniciarEdicao(aula, event) {
     event.stopPropagation();
     setDataSelecionada(aula.data);
@@ -913,6 +925,15 @@ function PerfilMonitor() {
   }
 
   const diasDoMes = pegarDiasDoMes();
+  const diasComAulasNoMes = Array.from(
+    { length: new Date(anoAtual, mesAtual + 1, 0).getDate() },
+    (_, indice) => {
+      const dia = indice + 1;
+      const data = formatarData(anoAtual, mesAtual, dia);
+
+      return { dia, data, aulas: buscarAulasDoDia(data) };
+    },
+  ).filter((item) => item.aulas.length > 0);
   const mensagemErro = id ? erro : "Selecione um monitor na pagina inicial.";
   const exibindoCarregamento =
     Boolean(id) && (carregando || idCarregado !== id);
@@ -1023,7 +1044,8 @@ function PerfilMonitor() {
                 <div className="perfil-monitor-calendar-card">
                   <div className="perfil-monitor-calendar-header">
                     <button type="button" onClick={voltarMes}>
-                      &lt;
+                      <span aria-hidden="true">&lt;</span>
+                      <span className="perfil-monitor-sr-only">Mes anterior</span>
                     </button>
 
                     <h2>
@@ -1031,8 +1053,18 @@ function PerfilMonitor() {
                     </h2>
 
                     <button type="button" onClick={avancarMes}>
-                      &gt;
+                      <span aria-hidden="true">&gt;</span>
+                      <span className="perfil-monitor-sr-only">Proximo mes</span>
                     </button>
+                    {ehDonoDoPerfil && (
+                      <button
+                        type="button"
+                        className="perfil-monitor-calendar-mobile-create"
+                        onClick={iniciarNovaAulaPeloCalendario}
+                      >
+                        + Aula
+                      </button>
+                    )}
                   </div>
 
                   <div className="perfil-monitor-weekdays">
@@ -1122,6 +1154,95 @@ function PerfilMonitor() {
                         </div>
                       );
                     })}
+                  </div>
+
+                  <div
+                    className="perfil-monitor-calendar-agenda"
+                    role="list"
+                    aria-label={`Aulas de ${meses[mesAtual]} de ${anoAtual}`}
+                  >
+                    {diasComAulasNoMes.length === 0 ? (
+                      <div className="perfil-monitor-calendar-agenda-empty">
+                        <p>Nenhuma aula agendada para este mes.</p>
+                        {ehDonoDoPerfil && (
+                          <button
+                            type="button"
+                            onClick={iniciarNovaAulaPeloCalendario}
+                          >
+                            Agendar uma aula
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      diasComAulasNoMes.map(({ dia, data, aulas: aulasDoDia }) => (
+                        <section
+                          className="perfil-monitor-calendar-agenda-day"
+                          role="listitem"
+                          key={data}
+                        >
+                          <div className="perfil-monitor-calendar-agenda-date">
+                            <time dateTime={data}>
+                              {new Date(anoAtual, mesAtual, dia).toLocaleDateString(
+                                "pt-BR",
+                                { weekday: "short", day: "numeric", month: "short" },
+                              )}
+                            </time>
+                            {ehDonoDoPerfil && (
+                              <button
+                                type="button"
+                                aria-label={`Agendar aula para ${new Date(anoAtual, mesAtual, dia).toLocaleDateString("pt-BR")}`}
+                                onClick={() => selecionarDia(dia)}
+                              >
+                                +
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="perfil-monitor-calendar-agenda-events">
+                            {aulasDoDia.map((aula) => (
+                              <article
+                                className="perfil-monitor-calendar-agenda-event"
+                                key={aula.id}
+                              >
+                                <button
+                                  type="button"
+                                  className="perfil-monitor-calendar-agenda-summary"
+                                  onClick={() => abrirDetalhesAula(aula)}
+                                >
+                                  <time dateTime={`${aula.data}T${aula.hora}`}>
+                                    {aula.hora}
+                                  </time>
+                                  <span>{aula.titulo}</span>
+                                  <small>Ver detalhes</small>
+                                </button>
+
+                                {ehDonoDoPerfil && (
+                                  <div className="perfil-monitor-calendar-agenda-actions">
+                                    <button
+                                      type="button"
+                                      onClick={(event) => iniciarEdicao(aula, event)}
+                                    >
+                                      Editar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={aulaExcluindoId === aula.id}
+                                      onClick={(event) =>
+                                        excluirAula(aula, event)
+                                      }
+                                    >
+                                      {aulaExcluindoId === aula.id
+                                        ? "Excluindo..."
+                                        : "Excluir"}
+                                    </button>
+                                  </div>
+                                )}
+                              </article>
+                            ))}
+                          </div>
+                        </section>
+                      ))
+                    )}
                   </div>
                 </div>
               </section>

@@ -360,6 +360,20 @@
     padding: 32px 16px 48px;
   }
 
+  .admin-heading h1 {
+    font-size: 29px;
+  }
+
+  .admin-tabs {
+    gap: 3px;
+  }
+
+  .admin-tab {
+    flex: 1 1 auto;
+    padding: 11px 9px;
+    font-size: 14px;
+  }
+
   .admin-section-heading,
   .admin-user-row {
     align-items: flex-start;
@@ -377,5 +391,46 @@
 
   .admin-add-form button {
     min-height: 44px;
+  }
+
+  .admin-table-card,
+  .admin-add-form,
+  .admin-user-search {
+    padding: 17px;
+  }
+
+  .admin-users-card {
+    padding: 0 17px;
+  }
+}
+
+@media (max-width: 390px) {
+  .admin-main {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .admin-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-metric {
+    min-height: 108px;
+    padding: 17px;
+  }
+
+  .admin-section-heading h2 {
+    font-size: 20px;
+  }
+
+  .admin-materia-list li,
+  .admin-subject-report li {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .admin-materia-list li > div {
+    min-width: 0;
+    flex-wrap: wrap;
   }
 }

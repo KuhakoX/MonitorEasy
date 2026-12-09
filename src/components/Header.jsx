@@ -71,6 +71,8 @@ function Header() {
             className="header-user-button"
             type="button"
             title={usuarioLogado.email}
+            aria-expanded={menuAberto}
+            aria-controls="header-user-dropdown"
             onClick={() => setMenuAberto((aberto) => !aberto)}
           >
             <span className="header-user-icon" aria-hidden="true">
@@ -82,7 +84,7 @@ function Header() {
           </button>
 
           {menuAberto && (
-            <div className="header-user-dropdown">
+            <div className="header-user-dropdown" id="header-user-dropdown">
               {usuarioLogado.administrador && (
                 <button
                   type="button"
