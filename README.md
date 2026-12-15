@@ -344,4 +344,4 @@ hash; dados legados precisam ser convertidos para hash durante a transferência.
 
 ## Autor
 
-Desenvolvido por **Caio Campos, Adriany Dantas, Michael Pascoal**.
+Desenvolvido por **Caio Campos, Adriany Dantas, Michael Pascoal, Leticia Lima, Giullia Fernandes**.
