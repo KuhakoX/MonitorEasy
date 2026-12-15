@@ -22,7 +22,7 @@ function validarAluno(req, res) {
 
 export async function inscreverAlunoNaAula(req, res) {
   if (!validarId(req.params.id) || !validarId(req.params.aulaId)) {
-    return res.status(400).json({ error: "Aula invalida." });
+    return res.status(400).json({ error: "Aula inválida." });
   }
 
   if (!validarAluno(req, res)) {
@@ -37,29 +37,29 @@ export async function inscreverAlunoNaAula(req, res) {
     );
 
     if (!resultado) {
-      return res.status(404).json({ error: "Aula nao encontrada." });
+      return res.status(404).json({ error: "Aula não encontrada." });
     }
 
     if (resultado.erro === "aula-iniciada") {
       return res.status(409).json({
-        error: "As inscricoes foram encerradas porque a aula ja comecou.",
+        error: "As inscrições foram encerradas porque a aula já começou.",
       });
     }
 
     if (resultado.erro === "aula-lotada") {
-      return res.status(409).json({ error: "Esta aula ja atingiu o limite de alunos." });
+      return res.status(409).json({ error: "Esta aula já atingiu o limite de alunos." });
     }
 
     return res.status(200).json(resultado);
   } catch (error) {
     console.error("Erro ao inscrever aluno na aula:", error);
-    return res.status(500).json({ error: "Nao foi possivel reservar a vaga." });
+    return res.status(500).json({ error: "Não foi possível reservar a vaga." });
   }
 }
 
 export async function cancelarInscricaoAula(req, res) {
   if (!validarId(req.params.id) || !validarId(req.params.aulaId)) {
-    return res.status(400).json({ error: "Aula invalida." });
+    return res.status(400).json({ error: "Aula inválida." });
   }
 
   if (!validarAluno(req, res)) {
@@ -74,36 +74,36 @@ export async function cancelarInscricaoAula(req, res) {
     );
 
     if (!resultado) {
-      return res.status(404).json({ error: "Aula nao encontrada." });
+      return res.status(404).json({ error: "Aula não encontrada." });
     }
 
     if (resultado.erro === "aula-iniciada") {
       return res.status(409).json({
-        error: "A inscricao nao pode ser cancelada depois do inicio da aula.",
+        error: "A inscrição não pode ser cancelada depois do início da aula.",
       });
     }
 
     if (!resultado.inscrito) {
-      return res.status(404).json({ error: "Voce nao esta inscrito nesta aula." });
+      return res.status(404).json({ error: "Você não está inscrito nesta aula." });
     }
 
     return res.status(200).json(resultado);
   } catch (error) {
     console.error("Erro ao cancelar inscricao da aula:", error);
-    return res.status(500).json({ error: "Nao foi possivel cancelar a inscricao." });
+    return res.status(500).json({ error: "Não foi possível cancelar a inscrição." });
   }
 }
 
 export async function criarTokenVideoaula(req, res) {
   if (!validarId(req.params.id)) {
-    return res.status(400).json({ error: "Aula invalida." });
+    return res.status(400).json({ error: "Aula inválida." });
   }
 
   try {
     const aula = await getLessonAccess(Number(req.params.id), req.usuario.id);
 
     if (!aula) {
-      return res.status(404).json({ error: "Aula nao encontrada." });
+      return res.status(404).json({ error: "Aula não encontrada." });
     }
 
     if (
@@ -115,7 +115,7 @@ export async function criarTokenVideoaula(req, res) {
       })
     ) {
       return res.status(403).json({
-        error: "Somente o monitor responsavel e os alunos inscritos podem entrar.",
+        error: "Somente o monitor responsável e os alunos inscritos podem entrar.",
       });
     }
 
@@ -126,7 +126,7 @@ export async function criarTokenVideoaula(req, res) {
     if (!livekitUrl || !livekitApiKey || !livekitApiSecret) {
       return res.status(503).json({
         error:
-          "Videoaulas indisponiveis. Configure LIVEKIT_URL, LIVEKIT_API_KEY e LIVEKIT_API_SECRET no backend.",
+          "Videoaulas indisponíveis. Configure LIVEKIT_URL, LIVEKIT_API_KEY e LIVEKIT_API_SECRET no backend.",
       });
     }
 
@@ -134,7 +134,7 @@ export async function criarTokenVideoaula(req, res) {
     try {
       urlValida = new URL(livekitUrl);
     } catch {
-      return res.status(503).json({ error: "LIVEKIT_URL nao e uma URL valida." });
+      return res.status(503).json({ error: "LIVEKIT_URL não é uma URL válida." });
     }
 
     if (!["wss:", "ws:"].includes(urlValida.protocol)) {
@@ -174,6 +174,6 @@ export async function criarTokenVideoaula(req, res) {
     });
   } catch (error) {
     console.error("Erro ao gerar token da videoaula:", error);
-    return res.status(500).json({ error: "Nao foi possivel entrar na videoaula." });
+    return res.status(500).json({ error: "Não foi possível entrar na videoaula." });
   }
 }

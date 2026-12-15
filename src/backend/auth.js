@@ -158,7 +158,7 @@ export async function exigirAutenticacao(req, res, next) {
 
     if (!usuario) {
       encerrarSessao(res);
-      return res.status(401).json({ error: "Sua sessao expirou. Entre novamente." });
+      return res.status(401).json({ error: "Sua sessão expirou. Entre novamente." });
     }
 
     req.usuario = usuario;
@@ -192,7 +192,7 @@ export function verificarOrigem(req, res, next) {
   }
 
   if (!origemPermitida) {
-    return res.status(403).json({ error: "Origem da requisicao nao permitida." });
+    return res.status(403).json({ error: "Origem da requisição não permitida." });
   }
 
   return next();

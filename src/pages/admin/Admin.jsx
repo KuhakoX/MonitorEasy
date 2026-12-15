@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
 import RatingStars from "../../components/RatingStars";
@@ -6,10 +6,17 @@ import { apiFetch, lerRespostaApi } from "../../lib/api";
 import "./Admin.css";
 
 const secoes = [
-  { id: "relatorios", label: "Relatorios" },
-  { id: "materias", label: "Materias" },
-  { id: "usuarios", label: "Usuarios" },
+  { id: "relatorios", label: "Relatórios" },
+  { id: "materias", label: "Matérias" },
+  { id: "usuarios", label: "Usuários" },
 ];
+
+const formularioInicial = {
+  nome: "",
+  email: "",
+  senha: "",
+  tipoUsuario: "aluno",
+};
 
 function Admin() {
   const navigate = useNavigate();
@@ -26,6 +33,10 @@ function Admin() {
   const [mensagem, setMensagem] = useState("");
   const [acessoNegado, setAcessoNegado] = useState(false);
   const [recarregar, setRecarregar] = useState(0);
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [formularioUsuario, setFormularioUsuario] = useState(formularioInicial);
+  const [erroCadastro, setErroCadastro] = useState("");
+  const dialogRef = useRef(null);
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -37,7 +48,7 @@ function Admin() {
 
         if (!respostaSessao.ok) {
           navigate("/login", {
-            state: { mensagem: "Entre na sua conta para acessar a administracao." },
+            state: { mensagem: "Entre na sua conta para acessar a administração." },
           });
           return;
         }
@@ -60,7 +71,7 @@ function Admin() {
 
         if (falha !== -1) {
           throw new Error(
-            resultados[falha].error || "Nao foi possivel carregar os dados administrativos.",
+            resultados[falha].error || "Não foi possível carregar os dados administrativos.",
           );
         }
 
@@ -89,6 +100,54 @@ function Admin() {
     };
   }, [navigate, recarregar]);
 
+  useEffect(() => {
+    if (!cadastroAberto) {
+      return undefined;
+    }
+
+    const elementoAnterior = document.activeElement;
+    const overflowAnterior = document.body.style.overflow;
+    const primeiroCampo = dialogRef.current?.querySelector("input");
+    primeiroCampo?.focus();
+    document.body.style.overflow = "hidden";
+
+    function tratarTecla(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (mutacao !== "novo-usuario") {
+          setCadastroAberto(false);
+        }
+        return;
+      }
+
+      if (event.key !== "Tab" || !dialogRef.current) {
+        return;
+      }
+
+      const elementosFocaveis = [
+        ...dialogRef.current.querySelectorAll(
+          "button:not(:disabled), input:not(:disabled), select:not(:disabled)",
+        ),
+      ];
+      const primeiro = elementosFocaveis[0];
+      const ultimo = elementosFocaveis[elementosFocaveis.length - 1];
+      if (event.shiftKey && document.activeElement === primeiro) {
+        event.preventDefault();
+        ultimo?.focus();
+      } else if (!event.shiftKey && document.activeElement === ultimo) {
+        event.preventDefault();
+        primeiro?.focus();
+      }
+    }
+
+    document.addEventListener("keydown", tratarTecla);
+    return () => {
+      document.removeEventListener("keydown", tratarTecla);
+      document.body.style.overflow = overflowAnterior;
+      elementoAnterior?.focus?.();
+    };
+  }, [cadastroAberto, mutacao]);
+
   async function enviarMutacao(chave, caminho, metodo, corpo) {
     setErro("");
     setMensagem("");
@@ -103,7 +162,7 @@ function Admin() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel concluir a operacao.");
+        throw new Error(resultado.error || "Não foi possível concluir a operação.");
       }
 
       return resultado;
@@ -120,7 +179,7 @@ function Admin() {
     const nome = nomeMateria.trim();
 
     if (!nome) {
-      setErro("Informe o nome da materia.");
+      setErro("Informe o nome da matéria.");
       return;
     }
 
@@ -134,7 +193,7 @@ function Admin() {
     if (materia) {
       setMaterias((atuais) => [...atuais, materia].sort((a, b) => a.nome.localeCompare(b.nome)));
       setNomeMateria("");
-      setMensagem(`Materia "${materia.nome}" adicionada.`);
+      setMensagem(`Matéria "${materia.nome}" adicionada.`);
       setRecarregar((atual) => atual + 1);
     }
   }
@@ -143,7 +202,7 @@ function Admin() {
     if (
       materia.ativa &&
       !window.confirm(
-        `Desativar "${materia.nome}"? Ela deixara de aparecer nas selecoes, mas as associacoes atuais serao preservadas.`,
+        `Desativar "${materia.nome}"? Ela deixará de aparecer nas seleções, mas as associações atuais serão preservadas.`,
       )
     ) {
       return;
@@ -161,7 +220,7 @@ function Admin() {
         atuais.map((item) => (item.id === atualizada.id ? atualizada : item)),
       );
       setMensagem(
-        `Materia "${atualizada.nome}" ${atualizada.ativa ? "reativada" : "desativada"}.`,
+        `Matéria "${atualizada.nome}" ${atualizada.ativa ? "reativada" : "desativada"}.`,
       );
       setRecarregar((atual) => atual + 1);
     }
@@ -170,7 +229,7 @@ function Admin() {
   async function promoverUsuario(usuario) {
     if (
       !window.confirm(
-        `Promover ${usuario.nome} a administrador? Essa conta tera acesso a todas as ferramentas administrativas.`,
+        `Promover ${usuario.nome} a administrador? Essa conta terá acesso a todas as ferramentas administrativas.`,
       )
     ) {
       return;
@@ -186,7 +245,7 @@ function Admin() {
       setUsuarios((atuais) =>
         atuais.map((item) => (item.id === atualizado.id ? atualizado : item)),
       );
-      setMensagem(`${atualizado.nome} agora e administrador.`);
+      setMensagem(`${atualizado.nome} agora é administrador.`);
       setRecarregar((atual) => atual + 1);
     }
   }
@@ -197,7 +256,7 @@ function Admin() {
     if (
       suspenso &&
       !window.confirm(
-        `Suspender ${usuario.nome}? A pessoa perdera acesso, mas a conta e os dados serao preservados.`,
+        `Suspender ${usuario.nome}? A pessoa perderá acesso, mas a conta e os dados serão preservados.`,
       )
     ) {
       return;
@@ -221,6 +280,54 @@ function Admin() {
     }
   }
 
+  function fecharCadastro() {
+    if (mutacao === "novo-usuario") {
+      return;
+    }
+    setCadastroAberto(false);
+    setErroCadastro("");
+    setFormularioUsuario(formularioInicial);
+  }
+
+  async function cadastrarUsuario(event) {
+    event.preventDefault();
+    setErroCadastro("");
+    setMensagem("");
+    setMutacao("novo-usuario");
+
+    try {
+      const resposta = await apiFetch("/api/admin/usuarios", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formularioUsuario),
+      });
+      const usuario = await lerRespostaApi(resposta);
+
+      if (!resposta.ok) {
+        throw new Error(usuario.error || "Não foi possível cadastrar o usuário.");
+      }
+
+      setUsuarios((atuais) =>
+        [...atuais, usuario].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+      );
+      setFormularioUsuario(formularioInicial);
+      setCadastroAberto(false);
+      setMensagem(
+        `Conta de ${usuario.tipoUsuario === "monitor" ? "monitor" : "aluno"} criada com sucesso.`,
+      );
+      setRecarregar((atual) => atual + 1);
+    } catch (error) {
+      setErroCadastro(error.message);
+    } finally {
+      setMutacao("");
+    }
+  }
+
+  function atualizarCampoUsuario(event) {
+    const { name, value } = event.target;
+    setFormularioUsuario((atual) => ({ ...atual, [name]: value }));
+  }
+
   const usuariosFiltrados = usuarios.filter((usuario) =>
     `${usuario.nome} ${usuario.email}`
       .toLocaleLowerCase("pt-BR")
@@ -237,21 +344,21 @@ function Admin() {
       <main className="admin-main">
         <section className="admin-heading">
           <span className="admin-eyebrow">MonitorEasy</span>
-          <h1>Administracao</h1>
-          <p>Gerencie o catalogo, as contas e os indicadores da plataforma.</p>
+          <h1>Administração</h1>
+          <p>Gerencie o catálogo, as contas e os indicadores da plataforma.</p>
         </section>
 
-        {carregando && <div className="admin-feedback">Carregando area administrativa...</div>}
+        {carregando && <div className="admin-feedback">Carregando área administrativa...</div>}
 
         {!carregando && acessoNegado && (
           <div className="admin-feedback admin-error" role="alert">
-            Sua conta nao tem permissao para acessar esta area.
+            Sua conta não tem permissão para acessar esta área.
           </div>
         )}
 
         {!carregando && !acessoNegado && (
           <>
-            <nav className="admin-tabs" aria-label="Secoes administrativas">
+            <nav className="admin-tabs" aria-label="Seções administrativas">
               {secoes.map((item) => (
                 <button
                   type="button"
@@ -290,14 +397,14 @@ function Admin() {
               <section className="admin-section">
                 <div className="admin-section-heading">
                   <div>
-                    <h2>Visao geral</h2>
+                    <h2>Visão geral</h2>
                     <p>Resumo dos dados registrados na plataforma.</p>
                   </div>
                 </div>
 
                 <div className="admin-metrics">
                   <article className="admin-metric">
-                    <span>Usuarios</span>
+                    <span>Usuários</span>
                     <strong>{relatorios.usuarios}</strong>
                     <small>
                       {relatorios.usuariosAtivos} ativos · {relatorios.administradores} administradores ·{" "}
@@ -313,7 +420,7 @@ function Admin() {
                     <strong>{relatorios.monitores}</strong>
                   </article>
                   <article className="admin-metric">
-                    <span>Materias ativas</span>
+                    <span>Matérias ativas</span>
                     <strong>{relatorios.materiasAtivas}</strong>
                     <small>{relatorios.materiasInativas} desativadas</small>
                   </article>
@@ -323,22 +430,22 @@ function Admin() {
                     <small>{relatorios.aulasTotal} aulas no total</small>
                   </article>
                   <article className="admin-metric">
-                    <span>Avaliacoes</span>
+                    <span>Avaliações</span>
                     <strong>{relatorios.avaliacoes}</strong>
                     <span className="admin-rating-average">
                       {relatorios.avaliacoes > 0 && (
                         <RatingStars
                           value={relatorios.mediaAvaliacoes}
-                          label="Nota media das avaliacoes"
+                          label="Nota média das avaliações"
                         />
                       )}
-                      <small>Media {relatorios.mediaAvaliacoes} de 5</small>
+                      <small>Média {relatorios.mediaAvaliacoes} de 5</small>
                     </span>
                   </article>
                 </div>
 
                 <div className="admin-table-card">
-                  <h3>Monitores por materia ativa</h3>
+                  <h3>Monitores por matéria ativa</h3>
                   {relatorios.monitoresPorMateria.length ? (
                     <ul className="admin-subject-report">
                       {relatorios.monitoresPorMateria.map((item) => (
@@ -349,7 +456,7 @@ function Admin() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="admin-empty">Ainda nao ha materias ativas.</p>
+                    <p className="admin-empty">Ainda não há matérias ativas.</p>
                   )}
                 </div>
               </section>
@@ -359,21 +466,23 @@ function Admin() {
               <section className="admin-section">
                 <div className="admin-section-heading">
                   <div>
-                    <h2>Catalogo de materias</h2>
-                    <p>Materias ativas ficam disponiveis para os monitores e filtros.</p>
+                    <h2>Catálogo de matérias</h2>
+                    <p>Matérias ativas ficam disponíveis para os monitores e filtros.</p>
                   </div>
-                  <span className="admin-count">{materias.filter((item) => item.ativa).length} ativas</span>
+                  <span className="admin-count">
+                    {materias.filter((item) => item.ativa).length} ativas
+                  </span>
                 </div>
 
                 <form className="admin-add-form" onSubmit={adicionarMateria}>
-                  <label htmlFor="admin-nova-materia">Adicionar materia</label>
+                  <label htmlFor="admin-nova-materia">Adicionar matéria</label>
                   <div>
                     <input
                       id="admin-nova-materia"
                       value={nomeMateria}
                       onChange={(event) => setNomeMateria(event.target.value)}
                       maxLength={100}
-                      placeholder="Ex.: Fisica"
+                      placeholder="Ex.: Física"
                     />
                     <button type="submit" disabled={mutacao === "nova-materia"}>
                       {mutacao === "nova-materia" ? "Adicionando..." : "Adicionar"}
@@ -404,7 +513,7 @@ function Admin() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="admin-empty">Nenhuma materia cadastrada.</p>
+                    <p className="admin-empty">Nenhuma matéria cadastrada.</p>
                   )}
                 </div>
               </section>
@@ -415,19 +524,36 @@ function Admin() {
                 <div className="admin-section-heading">
                   <div>
                     <h2>Contas da plataforma</h2>
-                    <p>Promova contas existentes ou suspenda e restaure o acesso.</p>
+                    <p>
+                      Cadastre usuários, promova contas existentes ou suspenda e
+                      restaure o acesso.
+                    </p>
                   </div>
-                  <span className="admin-count">{usuarios.length} contas</span>
+                  <div className="admin-user-heading-actions">
+                    <span className="admin-count">{usuarios.length} contas</span>
+                    <button
+                      type="button"
+                      className="admin-button"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setErroCadastro("");
+                        setFormularioUsuario(formularioInicial);
+                        setCadastroAberto(true);
+                      }}
+                    >
+                      Cadastrar usuário
+                    </button>
+                  </div>
                 </div>
 
                 <div className="admin-user-search">
-                  <label htmlFor="admin-busca-usuario">Buscar usuario</label>
+                  <label htmlFor="admin-busca-usuario">Buscar usuário</label>
                   <input
                     id="admin-busca-usuario"
                     type="search"
                     value={buscaUsuario}
                     onChange={(event) => setBuscaUsuario(event.target.value)}
-                    placeholder="Nome ou email"
+                    placeholder="Nome ou e-mail"
                   />
                 </div>
 
@@ -447,7 +573,9 @@ function Admin() {
                               <strong>{usuario.nome}</strong>
                               <span>{usuario.email}</span>
                               <div>
-                                <span className="admin-role">{usuario.tipoUsuario}</span>
+                                <span className="admin-role">
+                                  {usuario.tipoUsuario === "monitor" ? "Monitor" : "Aluno"}
+                                </span>
                                 {usuario.administrador && (
                                   <span className="admin-role">Administrador</span>
                                 )}
@@ -471,7 +599,7 @@ function Admin() {
                                     disabled={Boolean(mutacao)}
                                     onClick={() => promoverUsuario(usuario)}
                                   >
-                                    Promover admin
+                                    Promover a administrador
                                   </button>
                                 )}
                               {usuario.suspenso ? (
@@ -494,7 +622,7 @@ function Admin() {
                                   }
                                   title={
                                     ehProprioUsuario
-                                      ? "Nao e possivel suspender a propria conta."
+                                      ? "Não é possível suspender a própria conta."
                                       : ultimoAdmin
                                         ? "Mantenha ao menos um administrador ativo."
                                         : undefined
@@ -510,7 +638,7 @@ function Admin() {
                       })}
                     </div>
                   ) : (
-                    <p className="admin-empty">Nenhuma conta corresponde a busca.</p>
+                    <p className="admin-empty">Nenhuma conta corresponde à busca.</p>
                   )}
                 </div>
               </section>
@@ -518,6 +646,110 @@ function Admin() {
           </>
         )}
       </main>
+      {cadastroAberto && (
+        <div
+          className="admin-user-dialog-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              fecharCadastro();
+            }
+          }}
+        >
+          <section
+            ref={dialogRef}
+            className="admin-user-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-user-dialog-title"
+            aria-describedby="admin-user-dialog-description"
+          >
+            <header className="admin-user-dialog-heading">
+              <div>
+                <h2 id="admin-user-dialog-title">Cadastrar usuário</h2>
+                <p id="admin-user-dialog-description">
+                  Crie uma conta de aluno ou monitor. A senha não será exibida novamente.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="admin-user-dialog-close"
+                aria-label="Fechar formulário"
+                disabled={mutacao === "novo-usuario"}
+                onClick={fecharCadastro}
+              >
+                ×
+              </button>
+            </header>
+            <form className="admin-user-dialog-form" onSubmit={cadastrarUsuario}>
+              <label htmlFor="admin-novo-nome">Nome de exibição</label>
+              <input
+                id="admin-novo-nome"
+                name="nome"
+                type="text"
+                value={formularioUsuario.nome}
+                onChange={atualizarCampoUsuario}
+                autoComplete="name"
+                maxLength={100}
+                required
+              />
+              <label htmlFor="admin-novo-email">E-mail</label>
+              <input
+                id="admin-novo-email"
+                name="email"
+                type="email"
+                value={formularioUsuario.email}
+                onChange={atualizarCampoUsuario}
+                autoComplete="email"
+                maxLength={254}
+                required
+              />
+              <label htmlFor="admin-nova-senha">Senha</label>
+              <input
+                id="admin-nova-senha"
+                name="senha"
+                type="password"
+                value={formularioUsuario.senha}
+                onChange={atualizarCampoUsuario}
+                autoComplete="new-password"
+                maxLength={72}
+                required
+              />
+              <label htmlFor="admin-novo-tipo">Tipo de conta</label>
+              <select
+                id="admin-novo-tipo"
+                name="tipoUsuario"
+                value={formularioUsuario.tipoUsuario}
+                onChange={atualizarCampoUsuario}
+              >
+                <option value="aluno">Aluno</option>
+                <option value="monitor">Monitor</option>
+              </select>
+              {erroCadastro && (
+                <p className="admin-feedback admin-error" role="alert">
+                  {erroCadastro}
+                </p>
+              )}
+              <div className="admin-user-dialog-actions">
+                <button
+                  type="button"
+                  className="admin-button secondary"
+                  disabled={mutacao === "novo-usuario"}
+                  onClick={fecharCadastro}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="admin-button"
+                  disabled={mutacao === "novo-usuario"}
+                >
+                  {mutacao === "novo-usuario" ? "Cadastrando..." : "Criar conta"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

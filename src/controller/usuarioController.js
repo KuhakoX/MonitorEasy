@@ -1,5 +1,4 @@
 import {
-  createUsuario,
   createAulaMonitor,
   deleteAulaMonitor,
   getAulasMonitor,
@@ -52,14 +51,14 @@ function materialPublico(material) {
 
 async function validarPerfilMonitor(req, res) {
   if (!validarIdUsuario(req.params.id)) {
-    res.status(400).json({ error: "Monitor invalido." });
+    res.status(400).json({ error: "Monitor inválido." });
     return false;
   }
 
   const monitor = await getMonitorById(req.params.id);
 
   if (!monitor) {
-    res.status(404).json({ error: "Monitor nao encontrado." });
+    res.status(404).json({ error: "Monitor não encontrado." });
     return false;
   }
 
@@ -72,71 +71,23 @@ function validarIdUsuario(id) {
 
 function validarDonoDaConta(req, res) {
   if (!validarIdUsuario(req.params.id)) {
-    res.status(400).json({ error: "Usuario invalido." });
+    res.status(400).json({ error: "Usuário inválido." });
     return false;
   }
 
   if (Number(req.params.id) !== req.usuario.id) {
-    res.status(403).json({ error: "Voce so pode alterar sua propria conta." });
+    res.status(403).json({ error: "Você só pode alterar sua própria conta." });
     return false;
   }
 
   return true;
 }
 
-export async function cadastrarUsuario(req, res) {
-  try {
-    const { nome, email, senha, tipoUsuario } = req.body;
-    const tipoNormalizado =
-      typeof tipoUsuario === "string" ? tipoUsuario.trim().toLowerCase() : "";
-
-    if (!nome || !email || !senha || !tipoUsuario) {
-      return res.status(400).json({
-        error: "Preencha todos os campos.",
-      });
-    }
-
-    if (
-      typeof nome !== "string" ||
-      !nome.trim() ||
-      nome.trim().length > 100 ||
-      typeof email !== "string" ||
-      email.trim().length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-      typeof senha !== "string" ||
-      !["aluno", "monitor"].includes(tipoNormalizado)
-    ) {
-      return res.status(400).json({
-        error: "Confira os dados informados.",
-      });
-    }
-
-    const usuarioExiste = await findUsuarioByEmail(email);
-
-    if (usuarioExiste) {
-      return res.status(400).json({
-        error: "Este email ja esta cadastrado.",
-      });
-    }
-
-    const usuario = await createUsuario(nome, email, senha, tipoUsuario);
-
-    if (!usuario) {
-      return res.status(400).json({
-        error: "Este email ja esta cadastrado.",
-      });
-    }
-
-    return res.status(201).json({
-      message: "Usuario cadastrado com sucesso!",
-    });
-  } catch (error) {
-    console.error("Erro ao cadastrar usuario:", error);
-
-    return res.status(500).json({
-      error: "Erro interno no servidor.",
-    });
-  }
+export function cadastroPublicoDesativado(req, res) {
+  return res.status(410).json({
+    error:
+      "O cadastro público está desativado. Peça a um administrador para criar sua conta.",
+  });
 }
 
 export async function buscarConfiguracoesUsuario(req, res) {
@@ -148,7 +99,7 @@ export async function buscarConfiguracoesUsuario(req, res) {
     const configuracoes = await getConfiguracoesUsuario(req.params.id);
 
     if (!configuracoes) {
-      return res.status(404).json({ error: "Usuario nao encontrado." });
+      return res.status(404).json({ error: "Usuário não encontrado." });
     }
 
     return res.status(200).json(configuracoes);
@@ -192,14 +143,14 @@ export async function salvarConfiguracoesUsuario(req, res) {
             materiaId > 2147483647,
         ))
     ) {
-      return res.status(400).json({ error: "Confira a lista de materias." });
+      return res.status(400).json({ error: "Confira a lista de matérias." });
     }
 
     if (
       req.usuario.tipoUsuario === "monitor" &&
       !Array.isArray(materiaIds)
     ) {
-      return res.status(400).json({ error: "Selecione materias do catalogo." });
+      return res.status(400).json({ error: "Selecione matérias do catálogo." });
     }
 
     const resultado = await atualizarConfiguracoesUsuario(req.params.id, {
@@ -210,12 +161,12 @@ export async function salvarConfiguracoesUsuario(req, res) {
 
     if (resultado.materiasInvalidas) {
       return res.status(400).json({
-        error: "Uma ou mais materias nao estao mais disponiveis para selecao.",
+        error: "Uma ou mais matérias não estão mais disponíveis para seleção.",
       });
     }
 
     if (!resultado.encontrado) {
-      return res.status(404).json({ error: "Usuario nao encontrado." });
+      return res.status(404).json({ error: "Usuário não encontrado." });
     }
 
     return res.status(200).json({ message: "Configuracoes salvas." });
@@ -260,11 +211,11 @@ export async function trocarSenhaUsuario(req, res) {
     );
 
     if (!resultado.encontrado) {
-      return res.status(404).json({ error: "Usuario nao encontrado." });
+      return res.status(404).json({ error: "Usuário não encontrado." });
     }
 
     if (resultado.senhaInvalida) {
-      return res.status(401).json({ error: "A senha atual esta incorreta." });
+      return res.status(401).json({ error: "A senha atual está incorreta." });
     }
 
     return res.status(200).json({ message: "Senha alterada com sucesso." });
@@ -283,7 +234,7 @@ export async function loginUsuario(req, res) {
 
     if (!email || !senha) {
       return res.status(400).json({
-        error: "Preencha email e senha.",
+        error: "Preencha o e-mail e a senha.",
       });
     }
 
@@ -291,7 +242,7 @@ export async function loginUsuario(req, res) {
 
     if (!usuario) {
       return res.status(404).json({
-        error: "Usuario nao encontrado.",
+        error: "Usuário não encontrado.",
       });
     }
 
@@ -304,7 +255,7 @@ export async function loginUsuario(req, res) {
     if (usuario.suspenso) {
       encerrarSessao(res);
       return res.status(403).json({
-        error: "Sua conta esta suspensa. Entre em contato com a administracao.",
+        error: "Sua conta está suspensa. Entre em contato com a administração.",
       });
     }
 
@@ -330,12 +281,12 @@ export async function loginUsuario(req, res) {
       error.message === "Defina SESSION_SECRET ou DATABASE_URL para assinar a sessao."
     ) {
       mensagemErro =
-        "A sessao de login nao esta configurada. Defina SESSION_SECRET com pelo menos 32 caracteres.";
+        "A sessão de login não está configurada. Defina SESSION_SECRET com pelo menos 32 caracteres.";
     } else if (
       error.message === "SESSION_COOKIE_SAME_SITE deve ser Lax, Strict ou None."
     ) {
       mensagemErro =
-        "A configuracao SESSION_COOKIE_SAME_SITE deve ser Lax, Strict ou None.";
+        "A configuração SESSION_COOKIE_SAME_SITE deve ser Lax, Strict ou None.";
     }
 
     return res.status(500).json({
@@ -350,7 +301,7 @@ export async function buscarSessao(req, res) {
 
 export async function logoutUsuario(req, res) {
   encerrarSessao(res);
-  return res.status(200).json({ message: "Sessao encerrada." });
+  return res.status(200).json({ message: "Sessão encerrada." });
 }
 
 export async function listarUsuarios(req, res) {
@@ -378,7 +329,7 @@ export async function listarMonitores(req, res) {
         Number(materiaId) < 1 ||
         Number(materiaId) > 2147483647)
     ) {
-      return res.status(400).json({ error: "Materia invalida." });
+      return res.status(400).json({ error: "Matéria inválida." });
     }
 
     const monitores = await getMonitores(
@@ -413,7 +364,7 @@ export async function buscarMonitor(req, res) {
 
     if (!monitor) {
       return res.status(404).json({
-        error: "Monitor nao encontrado.",
+        error: "Monitor não encontrado.",
       });
     }
 
@@ -430,7 +381,7 @@ export async function buscarMonitor(req, res) {
 export async function listarAulasMonitor(req, res) {
   try {
     if (!validarIdUsuario(req.params.id)) {
-      return res.status(400).json({ error: "Monitor invalido." });
+      return res.status(400).json({ error: "Monitor inválido." });
     }
 
     const aulas = await getAulasMonitor(req.params.id, req.usuario.id);
@@ -486,19 +437,19 @@ async function verificarDonoDoPerfil(req, res) {
   }
 
   if (!validarIdUsuario(req.params.id)) {
-    res.status(400).json({ error: "Monitor invalido." });
+    res.status(400).json({ error: "Monitor inválido." });
     return false;
   }
 
   if (Number(req.params.id) !== req.usuario.id) {
-    res.status(403).json({ error: "Voce so pode gerenciar as aulas do seu perfil." });
+    res.status(403).json({ error: "Você só pode gerenciar as aulas do seu perfil." });
     return false;
   }
 
   const monitor = await getMonitorById(req.params.id);
 
   if (!monitor) {
-    res.status(404).json({ error: "Monitor nao encontrado." });
+    res.status(404).json({ error: "Monitor não encontrado." });
     return false;
   }
 
@@ -519,7 +470,7 @@ export async function cadastrarAulaMonitor(req, res) {
       !validarLimiteAlunos(limiteAlunos)
     ) {
       return res.status(400).json({
-        error: "Informe data, horario, titulo, descricao e limite de alunos validos.",
+        error: "Informe uma data, um horário, um título, uma descrição e um limite de alunos válidos.",
       });
     }
 
@@ -534,7 +485,7 @@ export async function cadastrarAulaMonitor(req, res) {
 
     if (!aulaCriada) {
       return res.status(400).json({
-        error: "Este monitor ainda nao possui agenda configurada.",
+        error: "Este monitor ainda não possui uma agenda configurada.",
       });
     }
 
@@ -559,7 +510,7 @@ export async function editarAulaMonitor(req, res) {
     }
 
     if (!validarIdUsuario(req.params.aulaId)) {
-      return res.status(400).json({ error: "Aula invalida." });
+      return res.status(400).json({ error: "Aula inválida." });
     }
 
     if (
@@ -568,7 +519,7 @@ export async function editarAulaMonitor(req, res) {
       !validarLimiteAlunos(limiteAlunos)
     ) {
       return res.status(400).json({
-        error: "Informe data, horario, titulo, descricao e limite de alunos validos.",
+        error: "Informe uma data, um horário, um título, uma descrição e um limite de alunos válidos.",
       });
     }
 
@@ -584,12 +535,12 @@ export async function editarAulaMonitor(req, res) {
 
     if (aulaAtualizada?.limiteInsuficiente) {
       return res.status(409).json({
-        error: "O limite nao pode ser menor que o numero de alunos inscritos.",
+        error: "O limite não pode ser menor que o número de alunos inscritos.",
       });
     }
 
     if (!aulaAtualizada) {
-      return res.status(404).json({ error: "Aula nao encontrada." });
+      return res.status(404).json({ error: "Aula não encontrada." });
     }
 
     return res.status(200).json(await getAulasMonitor(req.params.id));
@@ -616,7 +567,7 @@ export async function excluirAulaMonitor(req, res) {
     );
 
     if (!aulaExcluida) {
-      return res.status(404).json({ error: "Aula nao encontrada." });
+      return res.status(404).json({ error: "Aula não encontrada." });
     }
 
     return res.status(200).json(await getAulasMonitor(req.params.id));
@@ -659,7 +610,7 @@ export async function criarMaterialMonitor(req, res) {
 
     if (!validarConteudoMaterial(titulo, descricao)) {
       return res.status(400).json({
-        error: "Informe um titulo e uma descricao validos (ate 2000 caracteres).",
+        error: "Informe um título e uma descrição válidos (até 2.000 caracteres).",
       });
     }
 
@@ -673,12 +624,12 @@ export async function criarMaterialMonitor(req, res) {
       if (!nomeSeguro) {
         return res.status(400).json({
           error:
-            "Arquivo invalido. Envie PDF, imagem ou documento permitido com ate 10 MB.",
+            "Arquivo inválido. Envie um PDF, uma imagem ou um documento permitido com até 10 MB.",
         });
       }
     } else if (!descricao.trim()) {
       return res.status(400).json({
-        error: "Um aviso sem arquivo precisa de uma descricao.",
+        error: "Um aviso sem arquivo precisa de uma descrição.",
       });
     }
 
@@ -697,12 +648,12 @@ export async function criarMaterialMonitor(req, res) {
     } catch (error) {
       console.error("Erro ao registrar metadados do material:", error);
       return res.status(500).json({
-        error: "Nao foi possivel registrar o material no banco de dados.",
+        error: "Não foi possível registrar o material no banco de dados.",
       });
     }
 
     if (!materialCriado) {
-      return res.status(404).json({ error: "Perfil de monitor nao encontrado." });
+      return res.status(404).json({ error: "Perfil de monitor não encontrado." });
     }
 
     if (!storagePath) {
@@ -738,7 +689,7 @@ export async function criarMaterialMonitor(req, res) {
       return res.status(502).json({
         error: erroConfiguracao
           ? error.message
-          : `Nao foi possivel preparar o upload no Supabase Storage. Detalhe: ${detalheStorage}`,
+          : `Não foi possível preparar o envio no Supabase Storage. Detalhe: ${detalheStorage}`,
       });
     }
   } catch (error) {
@@ -750,7 +701,7 @@ export async function criarMaterialMonitor(req, res) {
         (error.message.includes("SUPABASE_URL") ||
           error.message.includes("SUPABASE_SERVICE_ROLE_KEY"))
           ? error.message
-          : "Nao foi possivel criar o material.",
+          : "Não foi possível criar o material.",
     });
   }
 }
@@ -762,7 +713,7 @@ export async function confirmarMaterialMonitor(req, res) {
     }
 
     if (!validarIdUsuario(req.params.materialId)) {
-      return res.status(400).json({ error: "Material invalido." });
+      return res.status(400).json({ error: "Material inválido." });
     }
 
     const material = await getMonitorMaterial(
@@ -771,12 +722,12 @@ export async function confirmarMaterialMonitor(req, res) {
     );
 
     if (!material || !material.storagePath) {
-      return res.status(404).json({ error: "Material nao encontrado." });
+      return res.status(404).json({ error: "Material não encontrado." });
     }
 
     if (!material.arquivoEnviado) {
       if (!(await materialExiste(material.storagePath))) {
-        return res.status(400).json({ error: "O arquivo ainda nao foi enviado." });
+        return res.status(400).json({ error: "O arquivo ainda não foi enviado." });
       }
 
       const conteudo = await baixarConteudoMaterial(material.storagePath);
@@ -787,7 +738,7 @@ export async function confirmarMaterialMonitor(req, res) {
         !validarAssinaturaArquivo(conteudo, material.contentType)
       ) {
         return res.status(400).json({
-          error: "O conteudo do arquivo nao corresponde ao tipo informado.",
+          error: "O conteúdo do arquivo não corresponde ao tipo informado.",
         });
       }
     }
@@ -798,14 +749,14 @@ export async function confirmarMaterialMonitor(req, res) {
     );
 
     if (!confirmado) {
-      return res.status(404).json({ error: "Material nao encontrado." });
+      return res.status(404).json({ error: "Material não encontrado." });
     }
 
     return res.status(200).json(materialPublico(confirmado));
   } catch (error) {
     console.error("Erro ao confirmar arquivo do material:", error);
 
-    return res.status(500).json({ error: "Nao foi possivel confirmar o arquivo." });
+    return res.status(500).json({ error: "Não foi possível confirmar o arquivo." });
   }
 }
 
@@ -816,7 +767,7 @@ export async function excluirMaterialMonitor(req, res) {
     }
 
     if (!validarIdUsuario(req.params.materialId)) {
-      return res.status(400).json({ error: "Material invalido." });
+      return res.status(400).json({ error: "Material inválido." });
     }
 
     const material = await getMonitorMaterial(
@@ -825,7 +776,7 @@ export async function excluirMaterialMonitor(req, res) {
     );
 
     if (!material) {
-      return res.status(404).json({ error: "Material nao encontrado." });
+      return res.status(404).json({ error: "Material não encontrado." });
     }
 
     if (
@@ -841,14 +792,14 @@ export async function excluirMaterialMonitor(req, res) {
     );
 
     if (!removido) {
-      return res.status(404).json({ error: "Material nao encontrado." });
+      return res.status(404).json({ error: "Material não encontrado." });
     }
 
     return res.status(200).json({ message: "Material removido." });
   } catch (error) {
     console.error("Erro ao excluir material do monitor:", error);
 
-    return res.status(500).json({ error: "Nao foi possivel remover o material." });
+    return res.status(500).json({ error: "Não foi possível remover o material." });
   }
 }
 
@@ -859,7 +810,7 @@ export async function baixarMaterialMonitor(req, res) {
     }
 
     if (!validarIdUsuario(req.params.materialId)) {
-      return res.status(400).json({ error: "Material invalido." });
+      return res.status(400).json({ error: "Material inválido." });
     }
 
     const material = await getMonitorMaterialByProfile(
@@ -868,7 +819,7 @@ export async function baixarMaterialMonitor(req, res) {
     );
 
     if (!material || !material.storagePath) {
-      return res.status(404).json({ error: "Arquivo nao encontrado." });
+      return res.status(404).json({ error: "Arquivo não encontrado." });
     }
 
     const url =
@@ -879,7 +830,7 @@ export async function baixarMaterialMonitor(req, res) {
   } catch (error) {
     console.error("Erro ao preparar download de material:", error);
 
-    return res.status(500).json({ error: "Nao foi possivel acessar o arquivo." });
+    return res.status(500).json({ error: "Não foi possível acessar o arquivo." });
   }
 }
 
@@ -919,7 +870,7 @@ export async function criarAvaliacaoMonitor(req, res) {
 
     if (!validarAvaliacao(nota, comentario)) {
       return res.status(400).json({
-        error: "A nota deve ser de 1 a 5 e o comentario ter ate 2000 caracteres.",
+        error: "A nota deve ser de 1 a 5 e o comentário deve ter até 2.000 caracteres.",
       });
     }
 
@@ -936,12 +887,12 @@ export async function criarAvaliacaoMonitor(req, res) {
   } catch (error) {
     if (error.code === "23505") {
       return res.status(409).json({
-        error: "Voce ja avaliou este monitor. Edite sua avaliacao existente.",
+        error: "Você já avaliou este monitor. Edite sua avaliação existente.",
       });
     }
 
     console.error("Erro ao criar avaliacao do monitor:", error);
-    return res.status(500).json({ error: "Nao foi possivel publicar a avaliacao." });
+    return res.status(500).json({ error: "Não foi possível publicar a avaliação." });
   }
 }
 
@@ -952,14 +903,14 @@ export async function editarAvaliacaoMonitor(req, res) {
     }
 
     if (!validarIdUsuario(req.params.avaliacaoId)) {
-      return res.status(400).json({ error: "Avaliacao invalida." });
+      return res.status(400).json({ error: "Avaliação inválida." });
     }
 
     const { nota, comentario = "" } = req.body || {};
 
     if (!validarAvaliacao(nota, comentario)) {
       return res.status(400).json({
-        error: "A nota deve ser de 1 a 5 e o comentario ter ate 2000 caracteres.",
+        error: "A nota deve ser de 1 a 5 e o comentário deve ter até 2.000 caracteres.",
       });
     }
 
@@ -973,7 +924,7 @@ export async function editarAvaliacaoMonitor(req, res) {
 
     if (!atualizada) {
       return res.status(404).json({
-        error: "Avaliacao nao encontrada ou nao pertence a sua conta.",
+        error: "Avaliação não encontrada ou não pertence à sua conta.",
       });
     }
 
@@ -982,7 +933,7 @@ export async function editarAvaliacaoMonitor(req, res) {
       .json(await listMonitorReviews(req.params.id, req.usuario.id));
   } catch (error) {
     console.error("Erro ao editar avaliacao do monitor:", error);
-    return res.status(500).json({ error: "Nao foi possivel editar a avaliacao." });
+    return res.status(500).json({ error: "Não foi possível editar a avaliação." });
   }
 }
 
@@ -993,7 +944,7 @@ export async function excluirAvaliacaoMonitor(req, res) {
     }
 
     if (!validarIdUsuario(req.params.avaliacaoId)) {
-      return res.status(400).json({ error: "Avaliacao invalida." });
+      return res.status(400).json({ error: "Avaliação inválida." });
     }
 
     const moderador =
@@ -1008,7 +959,7 @@ export async function excluirAvaliacaoMonitor(req, res) {
 
     if (!removida) {
       return res.status(404).json({
-        error: "Avaliacao nao encontrada ou sem permissao para remove-la.",
+        error: "Avaliação não encontrada ou sem permissão para removê-la.",
       });
     }
 
@@ -1017,6 +968,6 @@ export async function excluirAvaliacaoMonitor(req, res) {
       .json(await listMonitorReviews(req.params.id, req.usuario.id));
   } catch (error) {
     console.error("Erro ao excluir avaliacao do monitor:", error);
-    return res.status(500).json({ error: "Nao foi possivel remover a avaliacao." });
+    return res.status(500).json({ error: "Não foi possível remover a avaliação." });
   }
 }

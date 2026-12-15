@@ -46,13 +46,13 @@ function LandingPage() {
 
         if (!respostaMonitores.ok) {
           throw new Error(
-            dadosMonitores.error || "Nao foi possivel carregar os monitores.",
+            dadosMonitores.error || "Não foi possível carregar os monitores.",
           );
         }
 
         if (!respostaMaterias.ok) {
           throw new Error(
-            dadosMaterias.error || "Nao foi possivel carregar as materias.",
+            dadosMaterias.error || "Não foi possível carregar as matérias.",
           );
         }
 
@@ -92,23 +92,23 @@ function LandingPage() {
           <h2>Encontre o monitor ideal para aprender melhor</h2>
 
           <p>
-            Conecte-se com monitores qualificados, tire duvidas, agende aulas
-            e acompanhe sua evolucao nos estudos.
+            Conecte-se com monitores qualificados, tire dúvidas, agende aulas
+            e acompanhe sua evolução nos estudos.
           </p>
         </section>
 
         <section className="landing-monitores-section">
           <div className="landing-section-title">
-            <h2>Monitores disponiveis</h2>
+            <h2>Monitores disponíveis</h2>
             <p>Escolha um monitor para saber mais sobre ele.</p>
           </div>
 
           <div className="landing-matter-filter">
-            <p className="landing-matter-filter-label">Filtrar por materia</p>
+            <p className="landing-matter-filter-label">Filtrar por matéria</p>
             <div
               className="landing-matter-filter-list"
               role="group"
-              aria-label="Filtrar monitores por materia"
+              aria-label="Filtrar monitores por matéria"
             >
               <button
                 className={
@@ -120,7 +120,7 @@ function LandingPage() {
                 aria-pressed={materiaSelecionadaId === ""}
                 onClick={() => setMateriaSelecionadaId("")}
               >
-                Todas as materias
+                Todas as matérias
               </button>
               {materias.map((materia) => (
                 <button
@@ -159,7 +159,7 @@ function LandingPage() {
 
           {!carregando && !erro && monitores.length === 0 && (
             <div className="landing-feedback">
-              Nenhum monitor cadastrado no banco de dados.
+              Nenhum monitor cadastrado ainda.
             </div>
           )}
 

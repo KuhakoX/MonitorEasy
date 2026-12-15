@@ -6,7 +6,7 @@ import {
   baixarMaterialMonitor,
   buscarConfiguracoesUsuario,
   cadastrarAulaMonitor,
-  cadastrarUsuario,
+  cadastroPublicoDesativado,
   confirmarMaterialMonitor,
   criarAvaliacaoMonitor,
   criarMaterialMonitor,
@@ -33,6 +33,7 @@ import {
   buscarRelatoriosAdministrativos,
   listarMateriasAdministrativas,
   listarUsuariosAdministrativos,
+  adicionarUsuarioAdministrativo,
   promoverAdministrador,
 } from "../controller/adminController.js";
 import {
@@ -48,7 +49,7 @@ import {
 
 const router = express.Router();
 
-router.post("/cadastro", cadastrarUsuario);
+router.post("/cadastro", cadastroPublicoDesativado);
 router.post("/login", verificarOrigem, loginUsuario);
 router.get("/session", exigirAutenticacao, buscarSessao);
 router.post("/logout", verificarOrigem, logoutUsuario);
@@ -94,6 +95,13 @@ router.get(
   exigirAutenticacao,
   exigirAdministrador,
   listarUsuariosAdministrativos,
+);
+router.post(
+  "/admin/usuarios",
+  verificarOrigem,
+  exigirAutenticacao,
+  exigirAdministrador,
+  adicionarUsuarioAdministrativo,
 );
 router.patch(
   "/admin/usuarios/:id/administrador",

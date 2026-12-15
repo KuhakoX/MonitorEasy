@@ -41,7 +41,7 @@ function Configuracoes() {
   useEffect(() => {
     if (!usuarioLogado?.id) {
       navigate("/login", {
-        state: { mensagem: "Entre na sua conta para acessar as configuracoes." },
+        state: { mensagem: "Entre na sua conta para acessar as configurações." },
       });
       return undefined;
     }
@@ -59,11 +59,11 @@ function Configuracoes() {
         ]);
 
         if (!respostaConfiguracoes.ok) {
-          throw new Error(dados.error || "Nao foi possivel carregar suas configuracoes.");
+          throw new Error(dados.error || "Não foi possível carregar suas configurações.");
         }
 
         if (!respostaMaterias.ok) {
-          throw new Error(materias.error || "Nao foi possivel carregar as materias.");
+          throw new Error(materias.error || "Não foi possível carregar as matérias.");
         }
 
         return { dados, materias };
@@ -113,7 +113,7 @@ function Configuracoes() {
     }
 
     if (formulario.materias.length >= 30) {
-      setErro("Voce pode cadastrar ate 30 materias.");
+      setErro("Você pode cadastrar até 30 matérias.");
       return;
     }
 
@@ -167,13 +167,13 @@ function Configuracoes() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel salvar as alteracoes.");
+        throw new Error(resultado.error || "Não foi possível salvar as alterações.");
       }
 
       const usuarioAtualizado = { ...usuarioLogado, nome: formulario.nome.trim() };
       localStorage.setItem("usuarioLogado", JSON.stringify(usuarioAtualizado));
       window.dispatchEvent(new Event("usuario-atualizado"));
-      setMensagem("Configuracoes salvas com sucesso.");
+      setMensagem("Configurações salvas com sucesso.");
     } catch (error) {
       setErro(error.message);
     } finally {
@@ -192,7 +192,7 @@ function Configuracoes() {
     }
 
     if (novaSenha !== confirmarSenha) {
-      setErroSenha("A nova senha e a confirmacao nao correspondem.");
+      setErroSenha("A nova senha e a confirmação não correspondem.");
       return;
     }
 
@@ -214,7 +214,7 @@ function Configuracoes() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel trocar sua senha.");
+        throw new Error(resultado.error || "Não foi possível trocar sua senha.");
       }
 
       setSenhaAtual("");
@@ -236,16 +236,16 @@ function Configuracoes() {
       <main className="configuracoes-main">
         <section className="configuracoes-heading">
           <span className="configuracoes-eyebrow">Sua conta</span>
-          <h1>Configuracoes</h1>
+          <h1>Configurações</h1>
           <p>
             {ehMonitor
-              ? "Atualize seu perfil, suas materias e o link das suas aulas."
+              ? "Atualize seu perfil, suas matérias e o link das suas aulas."
               : "Mantenha seus dados pessoais atualizados."}
           </p>
         </section>
 
         {carregando && (
-          <div className="configuracoes-feedback">Carregando configuracoes...</div>
+          <div className="configuracoes-feedback">Carregando configurações...</div>
         )}
 
         {!carregando && !configuracoesCarregadas && erro && (
@@ -271,7 +271,7 @@ function Configuracoes() {
             <form onSubmit={salvarConfiguracoes}>
               <div className="configuracoes-grid">
                 <div className="configuracoes-field">
-                  <label htmlFor="nome">Nome de usuario</label>
+                  <label htmlFor="nome">Nome de exibição</label>
                   <input
                     id="nome"
                     name="nome"
@@ -292,7 +292,7 @@ function Configuracoes() {
                     onChange={atualizarCampo}
                     maxLength={2000}
                     rows={4}
-                    placeholder="Conte um pouco sobre voce."
+                    placeholder="Conte um pouco sobre você."
                   />
                   <small>{formulario.biografia.length}/2000 caracteres</small>
                 </div>
@@ -301,7 +301,7 @@ function Configuracoes() {
                   <>
                     <div className="configuracoes-field configuracoes-field-wide">
                       <label htmlFor="materiaNova">
-                        Materias que voce ensina
+                        Matérias que você ensina
                       </label>
                       <div className="configuracoes-add-materia">
                         <select
@@ -311,7 +311,7 @@ function Configuracoes() {
                             setMateriaSelecionadaId(event.target.value)
                           }
                         >
-                          <option value="">Selecione uma materia</option>
+                          <option value="">Selecione uma matéria</option>
                           {materiasDisponiveis
                             .filter(
                               (materia) =>
@@ -331,7 +331,7 @@ function Configuracoes() {
                           onClick={adicionarMateria}
                           disabled={!materiaSelecionadaId}
                         >
-                          Adicionar materia
+                          Adicionar matéria
                         </button>
                       </div>
                       <div className="configuracoes-materias">
@@ -344,7 +344,7 @@ function Configuracoes() {
                               {materia.nome}
                               <button
                                 type="button"
-                                aria-label={`Remover materia ${materia.nome}`}
+                                aria-label={`Remover matéria ${materia.nome}`}
                                 onClick={() => removerMateria(materia.id)}
                               >
                                 &times;
@@ -352,7 +352,7 @@ function Configuracoes() {
                             </span>
                           ))
                         ) : (
-                          <p>Nenhuma materia adicionada.</p>
+                          <p>Nenhuma matéria adicionada.</p>
                         )}
                       </div>
                     </div>
@@ -392,7 +392,7 @@ function Configuracoes() {
               <div>
                 <h3>Senha</h3>
                 <p className="configuracoes-hint">
-                  A senha so sera alterada quando voce iniciar este processo.
+                  A senha só será alterada quando você iniciar este processo.
                 </p>
               </div>
 

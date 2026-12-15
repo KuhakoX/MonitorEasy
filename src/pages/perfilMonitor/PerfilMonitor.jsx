@@ -164,7 +164,7 @@ function PerfilMonitor() {
     "Dezembro",
   ];
 
-  const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
+  const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -181,7 +181,7 @@ function PerfilMonitor() {
         ]);
 
         if (!respostaMonitor.ok) {
-          throw new Error("Nao foi possivel carregar o monitor.");
+          throw new Error("Não foi possível carregar o perfil do monitor.");
         }
 
         const dadosMonitor = await lerRespostaApi(respostaMonitor);
@@ -193,7 +193,7 @@ function PerfilMonitor() {
           usuario = sessao.usuario;
         } else if (respostaSessao.status !== 401) {
           const sessao = await lerRespostaApi(respostaSessao);
-          throw new Error(sessao.error || "Nao foi possivel validar a sessao.");
+          throw new Error(sessao.error || "Não foi possível validar a sessão.");
         } else if (
           componenteAtivo &&
           invalidarUsuarioLocalSeSessaoExpirada(
@@ -220,7 +220,7 @@ function PerfilMonitor() {
           setErro("");
           setErroMateriais(
             sessaoLocalExpirada
-              ? "Sua sessao expirou. Entre novamente para publicar materiais e acessar recursos privados."
+              ? "Sua sessão expirou. Entre novamente para publicar materiais e acessar recursos privados."
               : "",
           );
           setErroAvaliacoes("");
@@ -232,13 +232,13 @@ function PerfilMonitor() {
               caminho: `/api/monitores/${id}/aulas`,
               salvar: setAulas,
               erro: setErro,
-              erroPadrao: "Nao foi possivel carregar as aulas.",
+              erroPadrao: "Não foi possível carregar as aulas.",
             },
             {
               caminho: `/api/monitores/${id}/materiais`,
               salvar: setMateriais,
               erro: setErroMateriais,
-              erroPadrao: "Nao foi possivel carregar os materiais.",
+              erroPadrao: "Não foi possível carregar os materiais.",
             },
             {
               caminho: `/api/monitores/${id}/avaliacoes`,
@@ -250,7 +250,7 @@ function PerfilMonitor() {
                 }
               },
               erro: setErroAvaliacoes,
-              erroPadrao: "Nao foi possivel carregar as avaliacoes.",
+              erroPadrao: "Não foi possível carregar as avaliações.",
             },
           ];
 
@@ -312,7 +312,7 @@ function PerfilMonitor() {
 
             if (!resposta.ok || !resultado.url) {
               throw new Error(
-                resultado.error || "A API nao retornou a URL da previa.",
+                resultado.error || "A API não retornou o endereço da prévia.",
               );
             }
 
@@ -320,7 +320,7 @@ function PerfilMonitor() {
           } catch (error) {
             return [
               material.id,
-              { error: error.message || "Nao foi possivel carregar a previa." },
+              { error: error.message || "Não foi possível carregar a prévia." },
             ];
           }
         }),
@@ -485,7 +485,7 @@ function PerfilMonitor() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel atualizar a inscricao.");
+        throw new Error(resultado.error || "Não foi possível atualizar a inscrição.");
       }
 
       const aulaAtualizada = {
@@ -511,7 +511,7 @@ function PerfilMonitor() {
     event.preventDefault();
 
     if (!ehDonoDoPerfil) {
-      setErro("Somente o monitor pode gerenciar as aulas do proprio perfil.");
+      setErro("Somente o monitor pode gerenciar as aulas do próprio perfil.");
       return;
     }
 
@@ -550,7 +550,7 @@ function PerfilMonitor() {
 
       if (!resposta.ok) {
         const resultado = await lerRespostaApi(resposta);
-        throw new Error(resultado.error || "Nao foi possivel salvar a aula.");
+        throw new Error(resultado.error || "Não foi possível salvar a aula.");
       }
 
       const aulasAtualizadas = await lerRespostaApi(resposta);
@@ -644,7 +644,7 @@ function PerfilMonitor() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel excluir a aula.");
+        throw new Error(resultado.error || "Não foi possível excluir a aula.");
       }
 
       setAulas(resultado);
@@ -664,7 +664,7 @@ function PerfilMonitor() {
     setErroMateriais("");
 
     if (!tituloMaterial.trim() || (!arquivoMaterial && !descricaoMaterial.trim())) {
-      setErroMateriais("Informe um titulo e uma descricao ou selecione um arquivo.");
+      setErroMateriais("Informe um título e uma descrição ou selecione um arquivo.");
       return;
     }
 
@@ -686,7 +686,7 @@ function PerfilMonitor() {
           arquivoMaterial.size <= 0 ||
           arquivoMaterial.size > 10 * 1024 * 1024
         ) {
-          throw new Error("Escolha um formato permitido com ate 10 MB.");
+          throw new Error("Escolha um formato permitido com até 10 MB.");
         }
 
         metadata.fileName = arquivoMaterial.name;
@@ -702,7 +702,7 @@ function PerfilMonitor() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel publicar.");
+        throw new Error(resultado.error || "Não foi possível publicar.");
       }
 
       const material = resultado.material || resultado;
@@ -727,7 +727,7 @@ function PerfilMonitor() {
 
         if (!respostaConfirmacao.ok) {
           throw new Error(
-            materialConfirmado.error || "Nao foi possivel confirmar o arquivo.",
+            materialConfirmado.error || "Não foi possível confirmar o arquivo.",
           );
         }
 
@@ -754,7 +754,7 @@ function PerfilMonitor() {
           if (!respostaLimpeza.ok) {
             erroLimpeza =
               resultadoLimpeza.error ||
-              "Nao foi possivel limpar o upload pendente.";
+              "Não foi possível limpar o envio pendente.";
           }
         } catch (erro) {
           erroLimpeza = erro.message;
@@ -762,7 +762,7 @@ function PerfilMonitor() {
 
         if (erroLimpeza) {
           setErroMateriais(
-            `${error.message} Tambem nao foi possivel remover o arquivo pendente: ${erroLimpeza}`,
+            `${error.message} Também não foi possível remover o arquivo pendente: ${erroLimpeza}`,
           );
           return;
         }
@@ -791,7 +791,7 @@ function PerfilMonitor() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel remover.");
+        throw new Error(resultado.error || "Não foi possível remover.");
       }
 
       setMateriais((atuais) =>
@@ -815,7 +815,7 @@ function PerfilMonitor() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel abrir o arquivo.");
+        throw new Error(resultado.error || "Não foi possível abrir o arquivo.");
       }
 
       if (janela) {
@@ -854,7 +854,7 @@ function PerfilMonitor() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel salvar a avaliacao.");
+        throw new Error(resultado.error || "Não foi possível salvar a avaliação.");
       }
 
       setAvaliacoes(resultado);
@@ -868,7 +868,7 @@ function PerfilMonitor() {
   }
 
   async function removerAvaliacao(avaliacao) {
-    if (!window.confirm("Deseja remover esta avaliacao?")) {
+    if (!window.confirm("Deseja remover esta avaliação?")) {
       return;
     }
 
@@ -882,7 +882,7 @@ function PerfilMonitor() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel remover.");
+        throw new Error(resultado.error || "Não foi possível remover.");
       }
 
       setAvaliacoes(resultado);
@@ -934,7 +934,7 @@ function PerfilMonitor() {
       return { dia, data, aulas: buscarAulasDoDia(data) };
     },
   ).filter((item) => item.aulas.length > 0);
-  const mensagemErro = id ? erro : "Selecione um monitor na pagina inicial.";
+  const mensagemErro = id ? erro : "Selecione um monitor na página inicial.";
   const exibindoCarregamento =
     Boolean(id) && (carregando || idCarregado !== id);
   const ehDonoDoPerfil =
@@ -979,14 +979,14 @@ function PerfilMonitor() {
                         <>
                           <RatingStars
                             value={avaliacoes.average}
-                            label="Nota media do monitor"
+                            label="Nota média do monitor"
                           />
                           <span>{avaliacoes.average.toFixed(2)} / 5</span>
                         </>
                       )
-                      : <span>Sem avaliacoes</span>}
+                      : <span>Sem avaliações</span>}
                   </div>
-                  <span>Materia: {monitor.materia}</span>
+                  <span>Matéria: {monitor.materia}</span>
                 </div>
               </div>
             </section>
@@ -1045,7 +1045,7 @@ function PerfilMonitor() {
                   <div className="perfil-monitor-calendar-header">
                     <button type="button" onClick={voltarMes}>
                       <span aria-hidden="true">&lt;</span>
-                      <span className="perfil-monitor-sr-only">Mes anterior</span>
+                      <span className="perfil-monitor-sr-only">Mês anterior</span>
                     </button>
 
                     <h2>
@@ -1054,7 +1054,7 @@ function PerfilMonitor() {
 
                     <button type="button" onClick={avancarMes}>
                       <span aria-hidden="true">&gt;</span>
-                      <span className="perfil-monitor-sr-only">Proximo mes</span>
+                      <span className="perfil-monitor-sr-only">Próximo mês</span>
                     </button>
                     {ehDonoDoPerfil && (
                       <button
@@ -1163,7 +1163,7 @@ function PerfilMonitor() {
                   >
                     {diasComAulasNoMes.length === 0 ? (
                       <div className="perfil-monitor-calendar-agenda-empty">
-                        <p>Nenhuma aula agendada para este mes.</p>
+                        <p>Nenhuma aula agendada para este mês.</p>
                         {ehDonoDoPerfil && (
                           <button
                             type="button"
@@ -1274,7 +1274,7 @@ function PerfilMonitor() {
                       onSubmit={publicarMaterial}
                     >
                       <div className="perfil-monitor-modal-campo">
-                        <label htmlFor="titulo-material">Titulo</label>
+                        <label htmlFor="titulo-material">Título</label>
                         <input
                           id="titulo-material"
                           type="text"
@@ -1289,7 +1289,7 @@ function PerfilMonitor() {
 
                       <div className="perfil-monitor-modal-campo">
                         <label htmlFor="descricao-material">
-                          Descricao ou aviso
+                          Descrição ou aviso
                         </label>
                         <textarea
                           id="descricao-material"
@@ -1304,7 +1304,7 @@ function PerfilMonitor() {
 
                       <div className="perfil-monitor-modal-campo">
                         <label htmlFor="arquivo-material">
-                          Arquivo (opcional, maximo 10 MB)
+                          Arquivo (opcional, máximo de 10 MB)
                         </label>
                         <input
                           id="arquivo-material"
@@ -1321,7 +1321,7 @@ function PerfilMonitor() {
                               <img
                                 className="perfil-monitor-arquivo-miniatura"
                                 src={previewArquivo}
-                                alt={`Previa de ${arquivoMaterial.name}`}
+                                alt={`Prévia de ${arquivoMaterial.name}`}
                               />
                             ) : (
                               <IconeArquivoMural
@@ -1400,14 +1400,14 @@ function PerfilMonitor() {
                                       <img
                                         className="perfil-monitor-material-miniatura"
                                         src={preview.url}
-                                        alt={`Previa de ${material.nomeArquivo}`}
+                                        alt={`Prévia de ${material.nomeArquivo}`}
                                         loading="lazy"
                                         onError={() =>
                                           setPreviewsMateriais((atuais) => ({
                                             ...atuais,
                                             [material.id]: {
                                               error:
-                                                "O navegador nao conseguiu carregar esta previa.",
+                                                "O navegador não conseguiu carregar esta prévia.",
                                             },
                                           }))
                                         }
@@ -1421,7 +1421,7 @@ function PerfilMonitor() {
                                           role={preview?.error ? "alert" : "status"}
                                         >
                                           {preview?.error ||
-                                            "Carregando previa..."}
+                                            "Carregando prévia..."}
                                         </small>
                                       </div>
                                     )
@@ -1488,14 +1488,14 @@ function PerfilMonitor() {
                 <div className="perfil-monitor-conteudo-card">
                   <div className="perfil-monitor-conteudo-heading">
                     <div>
-                      <h2>Avaliacoes e comentarios</h2>
+                      <h2>Avaliações e comentários</h2>
                       <div className="perfil-monitor-media-avaliacoes">
-                        <span>Nota media:</span>
+                        <span>Nota média:</span>
                         {avaliacoes.count ? (
                           <>
                             <RatingStars
                               value={avaliacoes.average}
-                              label="Nota media das avaliacoes"
+                              label="Nota média das avaliações"
                             />
                             <span>
                               {avaliacoes.average.toFixed(2)} / 5 (
@@ -1503,7 +1503,7 @@ function PerfilMonitor() {
                             </span>
                           </>
                         ) : (
-                          <span>Sem avaliacoes</span>
+                          <span>Sem avaliações</span>
                         )}
                       </div>
                     </div>
@@ -1525,7 +1525,7 @@ function PerfilMonitor() {
                     </div>
                     <div className="perfil-monitor-modal-campo">
                       <label htmlFor="comentario-avaliacao">
-                        Comentario (opcional)
+                        Comentário (opcional)
                       </label>
                       <textarea
                         id="comentario-avaliacao"
@@ -1552,14 +1552,14 @@ function PerfilMonitor() {
                       {salvandoAvaliacao
                         ? "Salvando..."
                         : avaliacoes.myReview
-                          ? "Atualizar minha avaliacao"
-                          : "Enviar avaliacao"}
+                          ? "Atualizar minha avaliação"
+                          : "Enviar avaliação"}
                     </button>
                   </form>
 
                   {avaliacoes.reviews.length === 0 && !erroAvaliacoes && (
                     <p className="perfil-monitor-conteudo-vazio">
-                      Ainda nao ha comentarios para este perfil.
+                      Ainda não há comentários para este perfil.
                     </p>
                   )}
 
@@ -1586,7 +1586,7 @@ function PerfilMonitor() {
                             )}
                           </time>
                           <p>
-                            {avaliacao.comentario || "Avaliacao sem comentario."}
+                            {avaliacao.comentario || "Avaliação sem comentário."}
                           </p>
                           {(avaliacao.minha || ehDonoDoPerfil) && (
                             <div className="perfil-monitor-avaliacao-acoes">
@@ -1661,7 +1661,7 @@ function PerfilMonitor() {
                 </div>
 
                 <div className="perfil-monitor-modal-campo">
-                  <label htmlFor="hora-aula">Horario</label>
+                  <label htmlFor="hora-aula">Horário</label>
                   <input
                     id="hora-aula"
                     type="time"
@@ -1684,7 +1684,7 @@ function PerfilMonitor() {
                 </div>
 
                 <div className="perfil-monitor-modal-campo">
-                  <label htmlFor="descricao-aula">Descricao</label>
+                  <label htmlFor="descricao-aula">Descrição</label>
                   <textarea
                     id="descricao-aula"
                     value={descricaoAula}
@@ -1733,7 +1733,7 @@ function PerfilMonitor() {
                     {salvandoAula
                       ? "Salvando..."
                       : aulaEditandoId
-                        ? "Salvar alteracoes"
+                        ? "Salvar alterações"
                         : "Criar aula"}
                   </button>
                 </div>
@@ -1772,7 +1772,7 @@ function PerfilMonitor() {
                 {aulaDetalhes.data} as {aulaDetalhes.hora}
               </p>
               <p className="perfil-monitor-detalhes-descricao">
-                {aulaDetalhes.descricao || "Descricao ainda nao informada."}
+                {aulaDetalhes.descricao || "Descrição ainda não informada."}
               </p>
 
               <p className="perfil-monitor-detalhes-vagas">
@@ -1813,9 +1813,9 @@ function PerfilMonitor() {
                   onClick={() => alterarInscricaoAula(aulaDetalhes.inscrito)}
                 >
                   {inscricaoAulaCarregando
-                    ? "Atualizando inscricao..."
+                    ? "Atualizando inscrição..."
                     : aulaDetalhes.inscrito
-                      ? "Cancelar inscricao"
+                      ? "Cancelar inscrição"
                       : "Reservar vaga"}
                 </button>
               )}
@@ -1834,18 +1834,18 @@ function PerfilMonitor() {
             >
               <div className="perfil-monitor-modal-header">
                 <h2 id="perfil-monitor-excluir-titulo">
-                  Excluir publicacao?
+                  Excluir publicação?
                 </h2>
               </div>
               <p
                 className="perfil-monitor-excluir-descricao"
                 id="perfil-monitor-excluir-descricao"
               >
-                A publicacao “{materialParaRemover.titulo}”
+                A publicação “{materialParaRemover.titulo}”
                 {materialParaRemover.nomeArquivo
                   ? ` e o arquivo ${materialParaRemover.nomeArquivo}`
                   : ""}
-                serao removidos permanentemente.
+                serão removidos permanentemente.
               </p>
               {erroExclusaoMaterial && (
                 <p className="perfil-monitor-modal-erro" role="alert">

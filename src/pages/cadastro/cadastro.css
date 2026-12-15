@@ -83,41 +83,6 @@
   margin: 0 0 18px;
 }
 
-.cadastro-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  background: #ecfdf5;
-  border: 1px solid #dcfce7;
-  border-radius: 8px;
-  padding: 6px;
-}
-
-.cadastro-tab {
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: #166534;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 700;
-  min-height: 40px;
-  padding: 8px 12px;
-  transition:
-    background-color var(--motion-fast) ease,
-    color var(--motion-fast) ease,
-    transform var(--motion-fast) var(--motion-ease);
-}
-
-.cadastro-tab:hover {
-  transform: translateY(-1px);
-}
-
-.cadastro-tab.ativo {
-  background: #107D68;
-  color: #ffffff;
-}
-
 .cadastro-field {
   display: flex;
   flex-direction: column;
@@ -131,8 +96,7 @@
   font-weight: 700;
 }
 
-.cadastro-field input,
-.cadastro-field select {
+.cadastro-field input {
   width: 100%;
   box-sizing: border-box;
   background: #ffffff;
@@ -146,8 +110,7 @@
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.cadastro-field input:focus,
-.cadastro-field select:focus {
+.cadastro-field input:focus {
   border-color: #107D68;
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
 }
@@ -197,42 +160,13 @@
   transform: translateY(-2px);
 }
 
-.cadastro-submit:active,
-.cadastro-switch button:active {
+.cadastro-submit:active {
   transform: scale(0.98);
 }
 
 .cadastro-submit:disabled {
   cursor: not-allowed;
   opacity: 0.72;
-}
-
-.cadastro-switch {
-  color: #4b5563;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  margin-top: 18px;
-  text-align: center;
-}
-
-.cadastro-switch button {
-  background: transparent;
-  border: none;
-  color: #15803d;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 700;
-  padding: 0;
-  transition:
-    color var(--motion-fast) ease,
-    transform var(--motion-fast) var(--motion-ease);
-}
-
-.cadastro-switch button:hover {
-  color: #107d68;
-  transform: translateY(-1px);
 }
 
 @media (max-width: 860px) {

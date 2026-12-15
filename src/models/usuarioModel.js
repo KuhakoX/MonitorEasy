@@ -67,7 +67,13 @@ export async function createUsuario(nome, email, senha, tipoUsuario) {
         INSERT INTO usuario (nome, email, senha_hash, tipo_usuario)
         VALUES ($1, $2, $3, $4)
         ON CONFLICT ((lower(email))) DO NOTHING
-        RETURNING id_usuario AS id
+        RETURNING
+          id_usuario AS id,
+          nome,
+          email,
+          tipo_usuario AS "tipoUsuario",
+          administrador,
+          suspenso
       `,
       [nome.trim(), email.trim(), senhaHash, tipoNormalizado],
     );

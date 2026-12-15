@@ -1,6 +1,6 @@
 # Monitor Easy
 
-O **Monitor Easy** é uma aplicação web desenvolvida em React com backend em Node.js e PostgreSQL hospedado no Supabase. O objetivo do projeto é facilitar o cadastro, login e gerenciamento de monitores, permitindo que alunos encontrem monitores por matéria e visualizem horários disponíveis para aulas.
+O **Monitor Easy** é uma aplicação web desenvolvida em React com backend em Node.js e PostgreSQL hospedado no Supabase. O objetivo do projeto é facilitar o acesso e o gerenciamento de monitores, permitindo que alunos encontrem monitores por matéria e visualizem horários disponíveis para aulas.
 
 ## Tecnologias utilizadas
 
@@ -19,7 +19,7 @@ O **Monitor Easy** é uma aplicação web desenvolvida em React com backend em N
 ## Funcionalidades
 
 * Página inicial com apresentação do projeto
-* Tela de cadastro de usuários
+* Cadastro administrativo de contas de alunos e monitores
 * Tela de login
 * Configurações de conta específicas para alunos e monitores
 * Perfil do monitor com materiais, avisos e avaliações
@@ -207,24 +207,38 @@ associações existentes, adiciona o status ativo/inativo às matérias, uma
 permissão administrativa independente do tipo de perfil e a suspensão
 reversível de contas.
 
-Para conceder o primeiro acesso administrativo, cadastre uma conta normalmente
-e promova-a uma única vez pelo **SQL Editor** do Supabase, substituindo o email
-pelo da conta escolhida:
+Como o cadastro público está desativado, crie a primeira conta administrativa
+uma única vez pelo **SQL Editor** do Supabase. Gere localmente um hash bcrypt
+para a senha inicial usando `bcryptjs`:
+
+```sh
+node --input-type=module -e "import bcrypt from 'bcryptjs'; console.log(await bcrypt.hash('SENHA_TEMPORARIA', 12));"
+```
+
+Substitua `SENHA_TEMPORARIA` localmente e use o hash retornado na consulta
+abaixo. Use uma conta do tipo `aluno`; não insira a senha em texto puro:
 
 ```sql
-UPDATE usuario
-SET administrador = TRUE
-WHERE lower(email) = lower('email-da-conta@exemplo.com')
+INSERT INTO usuario (nome, email, senha_hash, tipo_usuario, administrador)
+VALUES (
+  'Administrador inicial',
+  'admin@exemplo.com',
+  '<HASH_BCRYPT_GERADO_LOCALMENTE>',
+  'aluno',
+  TRUE
+)
 RETURNING id_usuario, nome, email, tipo_usuario, administrador;
 ```
 
-Confirme que a consulta retornou somente a conta pretendida. Depois, essa pessoa
-deve encerrar a sessão e entrar novamente para atualizar o papel no navegador;
-em seguida, pode promover outras contas cadastradas na página
-**Administração**. A página também permite adicionar, desativar e reativar
-matérias; desativar uma matéria preserva as associações de monitores, mas
-remove a opção de novas seleções e do filtro público. Nas configurações,
+Confirme que a consulta retornou a conta pretendida. Depois, entre com essa
+conta pela tela de login; ela poderá criar usuários e promover outras contas na
+página **Administração**. A página também permite adicionar, desativar e
+reativar matérias; desativar uma matéria preserva as associações de monitores,
+mas remove a opção de novas seleções e do filtro público. Nas configurações,
 monitores escolhem somente matérias ativas do catálogo.
+
+Na aba de usuários, administradores podem criar contas de aluno ou monitor.
+A rota `/cadastro` redireciona para o login.
 
 O painel de relatórios resume usuários, monitores e matérias, aulas futuras e
 avaliações. Suspender uma conta bloqueia novos logins e invalida sua sessão na
@@ -243,21 +257,34 @@ GET /api/health
 Essa rota verifica se a API está em execução e consegue consultar o PostgreSQL;
 retorna HTTP 503 quando a conexão com o banco está indisponível.
 
-### Cadastro de usuário
+### Cadastro público (desativado)
 
 ```http
 POST /api/cadastro
 ```
 
-Corpo da requisição:
+A rota retorna HTTP 410 e não cria contas. Solicite a criação ao administrador
+da plataforma.
+
+### Criar usuário como administrador
+
+```http
+POST /api/admin/usuarios
+```
+
+Requer uma sessão autenticada de administrador. Corpo da requisição:
 
 ```json
 {
-  "nome": "Caio",
-  "email": "caio@email.com",
-  "senha": "123456"
+  "nome": "Ana Silva",
+  "email": "ana@email.com",
+  "senha": "senha-segura",
+  "tipoUsuario": "aluno"
 }
 ```
+
+`tipoUsuario` aceita `aluno` ou `monitor`. A senha é armazenada com hash e não
+é devolvida na resposta.
 
 ### Login de usuário
 

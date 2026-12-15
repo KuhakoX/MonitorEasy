@@ -46,7 +46,7 @@ app.get("/api/health", async (req, res) => {
     return res.status(503).json({
       status: "error",
       database: "unavailable",
-      error: "Banco indisponivel. Confira DATABASE_URL e a conexao do backend.",
+      error: "Banco indisponível. Confira DATABASE_URL e a conexão do backend.",
     });
   }
 });

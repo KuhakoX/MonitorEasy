@@ -43,7 +43,7 @@ function Header() {
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel encerrar a sessao.");
+        throw new Error(resultado.error || "Não foi possível encerrar a sessão.");
       }
     } catch (error) {
       window.alert(error.message);
@@ -93,7 +93,7 @@ function Header() {
                     navigate("/admin");
                   }}
                 >
-                  Administracao
+                  Administração
                 </button>
               )}
               <button
@@ -103,7 +103,7 @@ function Header() {
                   navigate("/configuracoes");
                 }}
               >
-                Configuracoes
+                Configurações
               </button>
               <button type="button" onClick={fazerLogout}>
                 Sair
@@ -117,7 +117,7 @@ function Header() {
           type="button"
           onClick={() => navigate("/login", { state: { origem: location.pathname } })}
         >
-          Login
+          Entrar
         </button>
       )}
     </header>

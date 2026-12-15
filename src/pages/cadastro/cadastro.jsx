@@ -5,23 +5,17 @@ import { apiFetch, lerRespostaApi } from "../../lib/api";
 import "./cadastro.css";
 
 const estadoInicial = {
-  nome: "",
   email: "",
   senha: "",
-  tipoUsuario: "aluno",
 };
 
 function Cadastro() {
   const location = useLocation();
   const navigate = useNavigate();
-  const cadastrando = location.pathname === "/cadastro";
-
   const [formulario, setFormulario] = useState(estadoInicial);
   const [mensagem, setMensagem] = useState(location.state?.mensagem || "");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
-
-  const titulo = cadastrando ? "Criar conta" : "Entrar";
 
   function atualizarCampo(event) {
     const { name, value } = event.target;
@@ -32,60 +26,31 @@ function Cadastro() {
     }));
   }
 
-  function trocarModo(novoModo) {
-    setMensagem("");
-    setErro("");
-    navigate(novoModo === "cadastro" ? "/cadastro" : "/login");
-  }
-
   async function enviarFormulario(event) {
     event.preventDefault();
     setErro("");
     setMensagem("");
 
     if (!formulario.email || !formulario.senha) {
-      setErro("Preencha email e senha.");
-      return;
-    }
-
-    if (cadastrando && (!formulario.nome || !formulario.tipoUsuario)) {
-      setErro("Preencha nome, email, senha e tipo de usuario.");
+      setErro("Preencha o e-mail e a senha.");
       return;
     }
 
     try {
       setEnviando(true);
 
-      const endpoint = cadastrando ? "/api/cadastro" : "/api/login";
-      const dados = cadastrando
-        ? formulario
-        : {
-            email: formulario.email,
-            senha: formulario.senha,
-          };
-
-      const resposta = await apiFetch(endpoint, {
+      const resposta = await apiFetch("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(dados),
+        body: JSON.stringify(formulario),
       });
 
       const resultado = await lerRespostaApi(resposta);
 
       if (!resposta.ok) {
-        throw new Error(resultado.error || "Nao foi possivel concluir.");
-      }
-
-      if (cadastrando) {
-        setFormulario((valoresAtuais) => ({
-          ...estadoInicial,
-          email: valoresAtuais.email,
-        }));
-        setMensagem("Cadastro realizado com sucesso. Agora faca login.");
-        navigate("/login");
-        return;
+        throw new Error(resultado.error || "Não foi possível entrar.");
       }
 
       localStorage.setItem("usuarioLogado", JSON.stringify(resultado.usuario));
@@ -106,59 +71,28 @@ function Cadastro() {
         <section className="cadastro-panel">
           <div className="cadastro-copy">
             <span>Monitor Easy</span>
-            <h2>{cadastrando ? "Comece sua jornada" : "Bem-vindo de volta"}</h2>
+            <h2>Bem-vindo de volta</h2>
             <p>
               Acesse a plataforma para encontrar monitores, acompanhar aulas e
-              organizar seus estudos em um so lugar.
+              organizar seus estudos em um só lugar.
             </p>
           </div>
 
           <form className="cadastro-form" onSubmit={enviarFormulario}>
             <div className="cadastro-form-header">
-              <h2>{titulo}</h2>
-
-              <div className="cadastro-tabs" aria-label="Escolha login ou cadastro">
-                <button
-                  type="button"
-                  className={!cadastrando ? "cadastro-tab ativo" : "cadastro-tab"}
-                  onClick={() => trocarModo("login")}
-                >
-                  Login
-                </button>
-                <button
-                  type="button"
-                  className={cadastrando ? "cadastro-tab ativo" : "cadastro-tab"}
-                  onClick={() => trocarModo("cadastro")}
-                >
-                  Cadastro
-                </button>
-              </div>
+              <h2>Entrar</h2>
             </div>
 
-            {cadastrando && (
-              <div className="cadastro-field">
-                <label htmlFor="nome">Nome</label>
-                <input
-                  id="nome"
-                  name="nome"
-                  type="text"
-                  value={formulario.nome}
-                  onChange={atualizarCampo}
-                  placeholder="Seu nome"
-                  autoComplete="name"
-                />
-              </div>
-            )}
-
             <div className="cadastro-field">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="email">E-mail</label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 value={formulario.email}
                 onChange={atualizarCampo}
-                placeholder="Seu@email.com"
+                placeholder="seu@email.com"
+                required
                 autoComplete="email"
               />
             </div>
@@ -172,24 +106,10 @@ function Cadastro() {
                 value={formulario.senha}
                 onChange={atualizarCampo}
                 placeholder="Sua senha"
-                autoComplete={cadastrando ? "new-password" : "current-password"}
+                required
+                autoComplete="current-password"
               />
             </div>
-
-            {cadastrando && (
-              <div className="cadastro-field">
-                <label htmlFor="tipoUsuario">Tipo</label>
-                <select
-                  id="tipoUsuario"
-                  name="tipoUsuario"
-                  value={formulario.tipoUsuario}
-                  onChange={atualizarCampo}
-                >
-                  <option value="aluno">Aluno</option>
-                  <option value="monitor">Monitor</option>
-                </select>
-              </div>
-            )}
 
             {erro && <div className="cadastro-alert erro">{erro}</div>}
             {mensagem && <div className="cadastro-alert sucesso">{mensagem}</div>}
@@ -199,22 +119,8 @@ function Cadastro() {
               type="submit"
               disabled={enviando}
             >
-              {enviando
-                ? "Aguarde..."
-                : cadastrando
-                  ? "Cadastrar"
-                  : "Entrar"}
+              {enviando ? "Aguarde..." : "Entrar"}
             </button>
-
-            <p className="cadastro-switch">
-              {cadastrando ? "Ja tem uma conta?" : "Ainda nao tem conta?"}
-              <button
-                type="button"
-                onClick={() => trocarModo(cadastrando ? "login" : "cadastro")}
-              >
-                {cadastrando ? "Fazer login" : "Criar cadastro"}
-              </button>
-            </p>
           </form>
         </section>
       </main>

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import LandingPage from "./pages/landingPage/LandingPage";
 import Cadastro from "./pages/cadastro/cadastro";
@@ -15,7 +15,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Cadastro />} />
-        <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/cadastro" element={<Navigate to="/login" replace />} />
         <Route path="/configuracoes" element={<Configuracoes />} />
         <Route path="/perfil-monitor" element={<PerfilMonitor />} />
         <Route path="/perfil-monitor/:id" element={<PerfilMonitor />} />

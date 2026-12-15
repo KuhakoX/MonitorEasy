@@ -97,7 +97,7 @@ function VideoTrack({ item, focused, onFocusToggle }) {
         autoPlay
         playsInline
         muted={item.local}
-        aria-label={`Video de ${item.nome}`}
+        aria-label={`Vídeo de ${item.nome}`}
       />
       <span className="videoaula-tile-name">
         {item.compartilhandoTela ? `${item.nome} - tela` : item.nome}
@@ -389,7 +389,7 @@ function VideoaulaSala({ id }) {
         const dadosToken = await lerRespostaApi(respostaToken);
 
         if (!respostaToken.ok) {
-          throw new Error(dadosToken.error || "Nao foi possivel acessar a videoaula.");
+          throw new Error(dadosToken.error || "Não foi possível acessar a videoaula.");
         }
 
         if (!ativa) {
@@ -461,7 +461,7 @@ function VideoaulaSala({ id }) {
           setParticipantes(
             participantes.map(({ participante, local }) => ({
               id: participante.identity,
-              nome: local ? "Voce" : participante.name || participante.identity,
+              nome: local ? "Você" : participante.name || participante.identity,
             })),
           );
           setTelaCompartilhada(
@@ -479,7 +479,7 @@ function VideoaulaSala({ id }) {
                 .map((publicacao) => ({
                   track: publicacao.track,
                   sid: publicacao.trackSid,
-                  nome: local ? "Voce" : participante.name || participante.identity,
+                  nome: local ? "Você" : participante.name || participante.identity,
                   local,
                   compartilhandoTela:
                     publicacao.source === Track.Source.ScreenShare,
@@ -714,7 +714,7 @@ function VideoaulaSala({ id }) {
           setCameraAtiva(true);
         } catch {
           setCameraAtiva(false);
-          setErro("Camera indisponivel. Verifique a permissao do navegador.");
+          setErro("Câmera indisponível. Verifique a permissão do navegador.");
         }
 
         try {
@@ -722,7 +722,7 @@ function VideoaulaSala({ id }) {
           setMicrofoneAtivo(true);
         } catch {
           setMicrofoneAtivo(false);
-          setErro("Microfone indisponivel. Verifique a permissao do navegador.");
+          setErro("Microfone indisponível. Verifique a permissão do navegador.");
         }
       } catch (error) {
         if (ativa) {
@@ -758,7 +758,7 @@ function VideoaulaSala({ id }) {
       await room.localParticipant.setMicrophoneEnabled(!microfoneAtivo);
       setMicrofoneAtivo(!microfoneAtivo);
     } catch (error) {
-      setErro(error.message || "Nao foi possivel alterar o microfone.");
+      setErro(error.message || "Não foi possível alterar o microfone.");
     }
   }
 
@@ -773,7 +773,7 @@ function VideoaulaSala({ id }) {
       await room.localParticipant.setCameraEnabled(!cameraAtiva);
       setCameraAtiva(!cameraAtiva);
     } catch (error) {
-      setErro(error.message || "Nao foi possivel alterar a camera.");
+      setErro(error.message || "Não foi possível alterar a câmera.");
     }
   }
 
@@ -788,7 +788,7 @@ function VideoaulaSala({ id }) {
       await room.localParticipant.setScreenShareEnabled(!telaCompartilhada);
       setTelaCompartilhada(!telaCompartilhada);
     } catch (error) {
-      setErro(error.message || "Nao foi possivel compartilhar a tela.");
+      setErro(error.message || "Não foi possível compartilhar a tela.");
     }
   }
 
@@ -810,13 +810,13 @@ function VideoaulaSala({ id }) {
         ...atuais,
         {
           id: `${Date.now()}-${Math.random()}`,
-          nome: "Voce",
+          nome: "Você",
           texto,
         },
       ]);
       setMensagem("");
     } catch (error) {
-      setErro(error.message || "Nao foi possivel enviar a mensagem.");
+      setErro(error.message || "Não foi possível enviar a mensagem.");
     }
   }
 
@@ -897,7 +897,7 @@ function VideoaulaSala({ id }) {
         >
           <section
             className={`videoaula-stage${focoTrackSid ? " videoaula-stage-focused" : ""}${quadroAberto ? " videoaula-stage-board-open" : ""}`}
-            aria-label={quadroAberto ? "Quadro da videoaula" : "Transmissao da videoaula"}
+            aria-label={quadroAberto ? "Quadro da videoaula" : "Transmissão da videoaula"}
           >
             {quadroAberto && (
               <QuadroColaborativo
@@ -976,7 +976,7 @@ function VideoaulaSala({ id }) {
                 </p>
               ))}
               {mensagens.length === 0 && (
-                <p className="videoaula-empty-chat">As mensagens nao ficam salvas.</p>
+                <p className="videoaula-empty-chat">As mensagens não ficam salvas.</p>
               )}
             </div>
             <form onSubmit={enviarMensagem}>
