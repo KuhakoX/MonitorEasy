@@ -4,6 +4,7 @@ import {
   getAulasMonitor,
   alterarSenhaUsuario,
   atualizarConfiguracoesUsuario,
+  atualizarFotoPerfilPath,
   getConfiguracoesUsuario,
   getMaterias,
   findUsuarioByEmail,
@@ -28,6 +29,8 @@ import {
   baixarConteudoMaterial,
   criarUrlDownloadMaterial,
   criarUrlUploadMaterial,
+  criarUrlUploadFotoPerfil,
+  criarUrlFotoPerfil,
   detalhesErroStorage,
   criarUrlPreviewMaterial,
   materialExiste,
@@ -39,6 +42,11 @@ import {
   validarConteudoMaterial,
   validarDadosArquivo,
 } from "../backend/materialValidation.js";
+import {
+  TAMANHO_MAXIMO_FOTO_PERFIL,
+  validarArquivoFotoPerfil,
+  validarDadosFotoPerfil,
+} from "../backend/profilePhotoValidation.js";
 import { randomUUID } from "node:crypto";
 
 function materialPublico(material) {
@@ -83,6 +91,17 @@ function validarDonoDaConta(req, res) {
   return true;
 }
 
+async function incluirUrlFotoPerfil(dados) {
+  const { fotoPerfilPath, ...dadosPublicos } = dados;
+
+  return {
+    ...dadosPublicos,
+    fotoPerfil: fotoPerfilPath
+      ? await criarUrlFotoPerfil(fotoPerfilPath)
+      : null,
+  };
+}
+
 export function cadastroPublicoDesativado(req, res) {
   return res.status(410).json({
     error:
@@ -102,12 +121,166 @@ export async function buscarConfiguracoesUsuario(req, res) {
       return res.status(404).json({ error: "Usuário não encontrado." });
     }
 
-    return res.status(200).json(configuracoes);
+    return res.status(200).json(await incluirUrlFotoPerfil(configuracoes));
   } catch (error) {
     console.error("Erro ao buscar configuracoes do usuario:", error);
 
     return res.status(500).json({
       error: "Erro interno no servidor.",
+    });
+  }
+}
+
+export async function criarUploadFotoPerfil(req, res) {
+  try {
+    if (!validarDonoDaConta(req, res)) {
+      return;
+    }
+
+    const dadosArquivo = validarDadosFotoPerfil(req.body);
+
+    if (!dadosArquivo) {
+      return res.status(400).json({
+        error: "Envie uma imagem JPG, PNG ou WebP de até 5 MB.",
+      });
+    }
+
+    const extensao =
+      dadosArquivo.contentType === "image/jpeg"
+        ? ".jpg"
+        : dadosArquivo.contentType === "image/png"
+          ? ".png"
+          : ".webp";
+    const uploadId = randomUUID();
+    const storagePath = `profile-photos/${req.usuario.id}/${uploadId}${extensao}`;
+    const signedUrl = await criarUrlUploadFotoPerfil(storagePath);
+
+    return res.status(201).json({
+      uploadId,
+      signedUrl,
+      maxFileSize: TAMANHO_MAXIMO_FOTO_PERFIL,
+    });
+  } catch (error) {
+    console.error(
+      `Erro ao preparar envio da foto de perfil: ${detalhesErroStorage(error)}`,
+    );
+
+    return res.status(500).json({
+      error: "Não foi possível iniciar o envio da foto de perfil.",
+    });
+  }
+}
+
+export async function confirmarUploadFotoPerfil(req, res) {
+  try {
+    if (!validarDonoDaConta(req, res)) {
+      return;
+    }
+
+    const contentType = req.body?.contentType;
+    const { uploadId } = req.params;
+
+    if (
+      typeof uploadId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        uploadId,
+      ) ||
+      !["image/jpeg", "image/png", "image/webp"].includes(contentType)
+    ) {
+      return res.status(400).json({ error: "Envie uma imagem válida." });
+    }
+
+    const extensao = contentType === "image/jpeg"
+      ? ".jpg"
+      : contentType === "image/png"
+        ? ".png"
+        : ".webp";
+    const storagePath = `profile-photos/${req.usuario.id}/${uploadId}${extensao}`;
+
+    if (!(await materialExiste(storagePath))) {
+      return res.status(400).json({ error: "A imagem ainda não foi enviada." });
+    }
+
+    const conteudo = await baixarConteudoMaterial(storagePath);
+
+    if (!validarArquivoFotoPerfil(conteudo, contentType)) {
+      await removerArquivoMaterial(storagePath);
+      return res.status(400).json({
+        error: "O arquivo enviado não é uma imagem válida ou excede 5 MB.",
+      });
+    }
+
+    const fotoPerfil = await criarUrlFotoPerfil(storagePath);
+    const resultado = await atualizarFotoPerfilPath(
+      req.usuario.id,
+      storagePath,
+    );
+
+    if (!resultado.encontrado) {
+      await removerArquivoMaterial(storagePath);
+      return res.status(404).json({ error: "Usuário não encontrado." });
+    }
+
+    let aviso;
+
+    if (resultado.fotoAnterior && resultado.fotoAnterior !== storagePath) {
+      try {
+        await removerArquivoMaterial(resultado.fotoAnterior);
+      } catch (error) {
+        console.error(
+          `Erro ao limpar a foto de perfil anterior: ${detalhesErroStorage(error)}`,
+        );
+        aviso =
+          "A foto foi atualizada, mas não foi possível remover o arquivo anterior.";
+      }
+    }
+
+    return res.status(200).json({ fotoPerfil, aviso });
+  } catch (error) {
+    console.error(
+      `Erro ao confirmar foto de perfil: ${detalhesErroStorage(error)}`,
+    );
+
+    return res.status(500).json({
+      error: "Não foi possível salvar a foto de perfil.",
+    });
+  }
+}
+
+export async function excluirFotoPerfil(req, res) {
+  try {
+    if (!validarDonoDaConta(req, res)) {
+      return;
+    }
+
+    const resultado = await atualizarFotoPerfilPath(req.usuario.id, null);
+
+    if (!resultado.encontrado) {
+      return res.status(404).json({ error: "Usuário não encontrado." });
+    }
+
+    let aviso;
+
+    if (resultado.fotoAnterior) {
+      try {
+        await removerArquivoMaterial(resultado.fotoAnterior);
+      } catch (error) {
+        console.error(
+          `Erro ao remover arquivo da foto de perfil: ${detalhesErroStorage(error)}`,
+        );
+        aviso =
+          "A foto foi removida do perfil, mas não foi possível limpar o arquivo.";
+      }
+    }
+
+    return res.status(200).json({ fotoPerfil: null, aviso });
+  } catch (error) {
+    console.error(
+      `Erro ao remover foto de perfil: ${detalhesErroStorage(error)}`,
+    );
+
+    return res.status(500).json({
+      error: "Não foi possível remover a foto de perfil.",
     });
   }
 }
@@ -296,7 +469,16 @@ export async function loginUsuario(req, res) {
 }
 
 export async function buscarSessao(req, res) {
-  return res.status(200).json({ usuario: req.usuario });
+  try {
+    return res
+      .status(200)
+      .json({ usuario: await incluirUrlFotoPerfil(req.usuario) });
+  } catch (error) {
+    console.error(
+      `Erro ao carregar foto de perfil na sessão: ${detalhesErroStorage(error)}`,
+    );
+    return res.status(500).json({ error: "Não foi possível carregar a sessão." });
+  }
 }
 
 export async function logoutUsuario(req, res) {
@@ -336,7 +518,9 @@ export async function listarMonitores(req, res) {
       materiaId === undefined ? undefined : Number(materiaId),
     );
 
-    return res.status(200).json(monitores);
+    return res.status(200).json(
+      await Promise.all(monitores.map(incluirUrlFotoPerfil)),
+    );
   } catch (error) {
     console.error("Erro ao listar monitores:", error);
 
@@ -368,7 +552,7 @@ export async function buscarMonitor(req, res) {
       });
     }
 
-    return res.status(200).json(monitor);
+    return res.status(200).json(await incluirUrlFotoPerfil(monitor));
   } catch (error) {
     console.error("Erro ao buscar monitor:", error);
 

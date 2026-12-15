@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
+import FotoPerfil from "../../components/FotoPerfil";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
 import "./Configuracoes.css";
 
@@ -35,6 +36,9 @@ function Configuracoes() {
   const [mensagem, setMensagem] = useState("");
   const [erroSenha, setErroSenha] = useState("");
   const [mensagemSenha, setMensagemSenha] = useState("");
+  const [fotoEmAtualizacao, setFotoEmAtualizacao] = useState(false);
+  const [erroFotoPerfil, setErroFotoPerfil] = useState("");
+  const [mensagemFotoPerfil, setMensagemFotoPerfil] = useState("");
   const ehMonitor =
     formulario.tipoUsuario?.trim().toLowerCase() === "monitor";
 
@@ -76,6 +80,7 @@ function Configuracoes() {
             tipoUsuario: dados.tipoUsuario || "",
             biografia: dados.biografia || "",
             materias: dados.materias || [],
+            fotoPerfil: dados.fotoPerfil || null,
           });
           setMateriasDisponiveis(materias);
           setConfiguracoesCarregadas(true);
@@ -138,6 +143,104 @@ function Configuracoes() {
         (materia) => materia.id !== materiaRemovidaId,
       ),
     }));
+  }
+
+  async function atualizarFotoPerfil(event) {
+    const arquivo = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!arquivo) {
+      return;
+    }
+
+    setErroFotoPerfil("");
+    setMensagemFotoPerfil("");
+
+    try {
+      setFotoEmAtualizacao(true);
+      const respostaUpload = await apiFetch(
+        `/api/usuarios/${usuarioLogado.id}/foto-perfil`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileName: arquivo.name,
+            contentType: arquivo.type,
+            fileSize: arquivo.size,
+          }),
+        },
+      );
+      const upload = await lerRespostaApi(respostaUpload);
+
+      if (!respostaUpload.ok) {
+        throw new Error(upload.error || "Não foi possível iniciar o envio.");
+      }
+
+      const envioDireto = await fetch(upload.signedUrl, {
+        method: "PUT",
+        headers: { "Content-Type": arquivo.type },
+        body: arquivo,
+      });
+
+      if (!envioDireto.ok) {
+        throw new Error("O envio da imagem falhou. Tente novamente.");
+      }
+
+      const respostaConfirmacao = await apiFetch(
+        `/api/usuarios/${usuarioLogado.id}/foto-perfil/${upload.uploadId}/confirm`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contentType: arquivo.type }),
+        },
+      );
+      const confirmacao = await lerRespostaApi(respostaConfirmacao);
+
+      if (!respostaConfirmacao.ok) {
+        throw new Error(
+          confirmacao.error || "Não foi possível salvar a foto de perfil.",
+        );
+      }
+
+      setFormulario((atual) => ({
+        ...atual,
+        fotoPerfil: confirmacao.fotoPerfil,
+      }));
+      window.dispatchEvent(new Event("usuario-atualizado"));
+      setMensagemFotoPerfil(
+        confirmacao.aviso || "Foto de perfil atualizada com sucesso.",
+      );
+    } catch (error) {
+      setErroFotoPerfil(error.message);
+    } finally {
+      setFotoEmAtualizacao(false);
+    }
+  }
+
+  async function removerFotoPerfil() {
+    setErroFotoPerfil("");
+    setMensagemFotoPerfil("");
+
+    try {
+      setFotoEmAtualizacao(true);
+      const resposta = await apiFetch(
+        `/api/usuarios/${usuarioLogado.id}/foto-perfil`,
+        { method: "DELETE" },
+      );
+      const resultado = await lerRespostaApi(resposta);
+
+      if (!resposta.ok) {
+        throw new Error(resultado.error || "Não foi possível remover a foto.");
+      }
+
+      setFormulario((atual) => ({ ...atual, fotoPerfil: null }));
+      window.dispatchEvent(new Event("usuario-atualizado"));
+      setMensagemFotoPerfil(resultado.aviso || "Foto de perfil removida.");
+    } catch (error) {
+      setErroFotoPerfil(error.message);
+    } finally {
+      setFotoEmAtualizacao(false);
+    }
   }
 
   async function salvarConfiguracoes(event) {
@@ -267,6 +370,55 @@ function Configuracoes() {
                 {ehMonitor ? "Monitor" : "Aluno"}
               </span>
             </div>
+
+            <section className="configuracoes-photo-section">
+              <FotoPerfil
+                foto={formulario.fotoPerfil}
+                nome={formulario.nome}
+                className="configuracoes-photo-avatar"
+              />
+              <div className="configuracoes-photo-details">
+                <h3>Foto de perfil</h3>
+                <p>JPG, PNG ou WebP. Tamanho máximo: 5 MB.</p>
+                <div className="configuracoes-photo-actions">
+                  <label
+                    className={`configuracoes-photo-button${fotoEmAtualizacao ? " configuracoes-photo-button-disabled" : ""}`}
+                    htmlFor="fotoPerfil"
+                    aria-disabled={fotoEmAtualizacao}
+                  >
+                    {fotoEmAtualizacao ? "Aguarde..." : "Alterar foto"}
+                  </label>
+                  {formulario.fotoPerfil && (
+                    <button
+                      className="configuracoes-photo-remove"
+                      type="button"
+                      onClick={removerFotoPerfil}
+                      disabled={fotoEmAtualizacao}
+                    >
+                      Remover foto
+                    </button>
+                  )}
+                  <input
+                    id="fotoPerfil"
+                    className="configuracoes-photo-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={atualizarFotoPerfil}
+                    disabled={fotoEmAtualizacao}
+                  />
+                </div>
+                {erroFotoPerfil && (
+                  <p className="configuracoes-photo-message configuracoes-photo-error" role="alert">
+                    {erroFotoPerfil}
+                  </p>
+                )}
+                {mensagemFotoPerfil && (
+                  <p className="configuracoes-photo-message" role="status">
+                    {mensagemFotoPerfil}
+                  </p>
+                )}
+              </div>
+            </section>
 
             <form onSubmit={salvarConfiguracoes}>
               <div className="configuracoes-grid">

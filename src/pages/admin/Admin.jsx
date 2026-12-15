@@ -280,6 +280,30 @@ function Admin() {
     }
   }
 
+  async function excluirUsuario(usuario) {
+    if (
+      !window.confirm(
+        `Excluir permanentemente a conta de ${usuario.nome} (${usuario.email})? ` +
+          "O perfil, as aulas, as inscrições, as avaliações, os materiais e os arquivos " +
+          "associados serão apagados. Esta ação não pode ser desfeita.",
+      )
+    ) {
+      return;
+    }
+
+    const removido = await enviarMutacao(
+      `usuario-${usuario.id}`,
+      `/api/admin/usuarios/${usuario.id}`,
+      "DELETE",
+    );
+
+    if (removido) {
+      setUsuarios((atuais) => atuais.filter((item) => item.id !== removido.id));
+      setMensagem(`A conta de ${removido.nome} foi excluída permanentemente.`);
+      setRecarregar((atual) => atual + 1);
+    }
+  }
+
   function fecharCadastro() {
     if (mutacao === "novo-usuario") {
       return;
@@ -632,6 +656,25 @@ function Admin() {
                                   Suspender
                                 </button>
                               )}
+                              <button
+                                type="button"
+                                className="admin-button danger"
+                                disabled={
+                                  Boolean(mutacao) ||
+                                  ehProprioUsuario ||
+                                  ultimoAdmin
+                                }
+                                title={
+                                  ehProprioUsuario
+                                    ? "Não é possível excluir sua própria conta."
+                                    : ultimoAdmin
+                                      ? "Mantenha ao menos um administrador ativo."
+                                      : "Excluir conta e dados associados permanentemente."
+                                }
+                                onClick={() => excluirUsuario(usuario)}
+                              >
+                                Excluir conta
+                              </button>
                             </div>
                           </article>
                         );

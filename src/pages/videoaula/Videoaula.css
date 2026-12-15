@@ -218,6 +218,9 @@
 }
 
 .videoaula-tile-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   position: absolute;
   bottom: 10px;
   left: 10px;
@@ -232,6 +235,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   backdrop-filter: blur(8px);
+}
+
+.videoaula-tile-avatar {
+  width: 22px;
+  height: 22px;
+  background: #24566b;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .videoaula-tile-focus-control {
@@ -368,6 +380,9 @@
 }
 
 .videoaula-participants li {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
   overflow: hidden;
   border: 1px solid rgba(56, 189, 248, 0.13);
   border-radius: 999px;
@@ -376,6 +391,15 @@
   padding: 4px 8px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.videoaula-participant-avatar {
+  width: 18px;
+  height: 18px;
+  background: #24566b;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
 }
 
 .videoaula-messages {
@@ -404,6 +428,21 @@
   color: #7dd3fc;
   font-size: 11px;
   font-weight: 650;
+}
+
+.videoaula-message-author {
+  align-items: center;
+  display: flex;
+  gap: 7px;
+}
+
+.videoaula-message-avatar {
+  width: 22px;
+  height: 22px;
+  background: #24566b;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .videoaula-empty-chat {

@@ -79,20 +79,12 @@
 }
 
 .header-user-icon {
-  align-items: center;
   background: rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  display: inline-flex;
-  flex: 0 0 auto;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
   height: 28px;
-  justify-content: center;
   width: 28px;
-}
-
-.header-user-icon svg {
-  fill: currentColor;
-  height: 18px;
-  width: 18px;
 }
 
 .header-user-menu {

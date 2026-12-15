@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiFetch, lerRespostaApi } from "../lib/api";
+import FotoPerfil from "./FotoPerfil";
 import icone from "../assets/icone.png";
 import "./Header.css";
 
@@ -23,16 +24,45 @@ function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const [usuarioLogado, setUsuarioLogado] = useState(buscarUsuarioLogado);
+  const [fotoPerfil, setFotoPerfil] = useState(null);
   const [menuAberto, setMenuAberto] = useState(false);
 
   useEffect(() => {
-    function atualizarUsuario() {
-      setUsuarioLogado(buscarUsuarioLogado());
+    let componenteAtivo = true;
+
+    async function atualizarUsuario() {
+      const usuario = buscarUsuarioLogado();
+      setUsuarioLogado(usuario);
+      setFotoPerfil(null);
+
+      if (!usuario?.id) {
+        return;
+      }
+
+      try {
+        const resposta = await apiFetch("/api/session");
+        const resultado = await lerRespostaApi(resposta);
+
+        if (!resposta.ok) {
+          throw new Error(resultado.error || "Não foi possível carregar a foto.");
+        }
+
+        if (
+          componenteAtivo &&
+          Number(resultado.usuario?.id) === Number(usuario.id)
+        ) {
+          setFotoPerfil(resultado.usuario.fotoPerfil || null);
+        }
+      } catch (error) {
+        console.error("Erro ao carregar foto no menu da conta:", error);
+      }
     }
 
+    atualizarUsuario();
     window.addEventListener("usuario-atualizado", atualizarUsuario);
 
     return () => {
+      componenteAtivo = false;
       window.removeEventListener("usuario-atualizado", atualizarUsuario);
     };
   }, []);
@@ -52,6 +82,7 @@ function Header() {
 
     localStorage.removeItem("usuarioLogado");
     setUsuarioLogado(null);
+    setFotoPerfil(null);
     setMenuAberto(false);
     navigate("/");
   }
@@ -75,11 +106,11 @@ function Header() {
             aria-controls="header-user-dropdown"
             onClick={() => setMenuAberto((aberto) => !aberto)}
           >
-            <span className="header-user-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" role="img">
-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4Zm0 2c-2.67 0-8 1.34-8 4v1.5c0 .28.22.5.5.5h15c.28 0 .5-.22.5-.5V18c0-2.66-5.33-4-8-4Z" />
-              </svg>
-            </span>
+            <FotoPerfil
+              foto={fotoPerfil}
+              nome={usuarioLogado.nome}
+              className="header-user-icon"
+            />
             <span>{nomeUsuario || usuarioLogado.email}</span>
           </button>
 

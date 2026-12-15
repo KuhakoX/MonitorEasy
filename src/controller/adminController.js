@@ -1,6 +1,7 @@
 import {
   getAdminRelatorios,
   getAdminUsuarios,
+  deleteAdminUser,
   promoteAdminUser,
   setMateriaActive,
   setUsuarioSuspension,
@@ -168,6 +169,39 @@ export async function alterarSuspensaoUsuario(req, res) {
   } catch (error) {
     console.error("Erro ao alterar suspensao do usuario:", error);
     return res.status(500).json({ error: "Não foi possível atualizar o usuário." });
+  }
+}
+
+export async function excluirUsuarioAdministrativo(req, res) {
+  if (!validarId(req.params.id)) {
+    return res.status(400).json({ error: "Usuário inválido." });
+  }
+
+  try {
+    const usuario = await deleteAdminUser(Number(req.params.id), req.usuario.id);
+
+    if (!usuario) {
+      return res.status(404).json({ error: "Usuário não encontrado." });
+    }
+
+    if (usuario.erro === "propria-conta") {
+      return res.status(400).json({
+        error: "Você não pode excluir sua própria conta.",
+      });
+    }
+
+    if (usuario.erro === "ultimo-administrador") {
+      return res.status(409).json({
+        error: "Não é possível excluir o último administrador ativo.",
+      });
+    }
+
+    return res.status(200).json(usuario);
+  } catch (error) {
+    console.error("Erro ao excluir usuário administrativo:", error);
+    return res.status(500).json({
+      error: "Não foi possível excluir a conta. Nenhum dado foi removido.",
+    });
   }
 }
 

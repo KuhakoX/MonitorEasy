@@ -177,6 +177,11 @@ de materiais e avaliações e configura o bucket privado `monitor-materials`,
 com limite de 10 MB e tipos de arquivo permitidos. Aplique as migrações com
 `npx supabase db push` antes de usar esses recursos.
 
+A migração `20261215194500_add_profile_photos.sql` adiciona o caminho privado
+da foto de perfil às configurações da conta. Fotos JPG, PNG e WebP de até 5 MB
+usam o bucket privado existente; o backend valida o conteúdo e gera URLs
+temporárias para exibição.
+
 Configure `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente local do
 backend e nas variáveis do projeto Vercel. A chave de serviço não deve ser
 compartilhada nem publicada no frontend. Somente o monitor dono pode publicar
@@ -238,7 +243,11 @@ mas remove a opção de novas seleções e do filtro público. Nas configuraçõ
 monitores escolhem somente matérias ativas do catálogo.
 
 Na aba de usuários, administradores podem criar contas de aluno ou monitor.
-A rota `/cadastro` redireciona para o login.
+A rota `/cadastro` redireciona para o login. Contas podem ser suspensas para
+bloquear o acesso sem apagar dados ou excluídas permanentemente. A exclusão
+remove os dados associados em cascata e apaga os arquivos de materiais do
+Storage; não é possível excluir a própria conta nem o último administrador
+ativo.
 
 O painel de relatórios resume usuários, monitores e matérias, aulas futuras e
 avaliações. Suspender uma conta bloqueia novos logins e invalida sua sessão na

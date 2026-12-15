@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
+import FotoPerfil from "../../components/FotoPerfil";
 import RatingStars from "../../components/RatingStars";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
+import { ordenarMonitoresPorAvaliacao } from "./ordenarMonitores.js";
 import "./LandingPage.css";
 
 function LandingPage() {
@@ -13,6 +15,10 @@ function LandingPage() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [tentativa, setTentativa] = useState(0);
+  const monitoresOrdenados = useMemo(
+    () => ordenarMonitoresPorAvaliacao(monitores),
+    [monitores],
+  );
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -165,9 +171,13 @@ function LandingPage() {
 
           {!carregando && !erro && monitores.length > 0 && (
             <div className="landing-cards-container">
-              {monitores.map((monitor) => (
+              {monitoresOrdenados.map((monitor) => (
                 <div className="landing-card" key={monitor.id}>
-                  <div className="landing-avatar">{monitor.nome.charAt(0)}</div>
+                  <FotoPerfil
+                    foto={monitor.fotoPerfil}
+                    nome={monitor.nome}
+                    className="landing-avatar"
+                  />
 
                   <h3>{monitor.nome}</h3>
 

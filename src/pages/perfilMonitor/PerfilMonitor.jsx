@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "../../components/Header";
+import FotoPerfil from "../../components/FotoPerfil";
 import RatingStars from "../../components/RatingStars";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
 import { invalidarUsuarioLocalSeSessaoExpirada } from "../../lib/session";
@@ -962,9 +963,11 @@ function PerfilMonitor() {
         {!exibindoCarregamento && monitor && (
           <>
             <section className="perfil-monitor-card">
-              <div className="perfil-monitor-avatar">
-                {monitor.nome.charAt(0)}
-              </div>
+              <FotoPerfil
+                foto={monitor.fotoPerfil}
+                nome={monitor.nome}
+                className="perfil-monitor-avatar"
+              />
 
               <div className="perfil-monitor-info">
                 <h2>{monitor.nome}</h2>

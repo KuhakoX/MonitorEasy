@@ -170,8 +170,9 @@
 }
 
 .landing-cards-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 24px;
 }
 
@@ -196,6 +197,11 @@
 }
 
 .landing-card {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 calc((100% - 72px) / 4);
+  flex-direction: column;
+  max-width: calc((100% - 72px) / 4);
   background: #ffffff;
   border: 1px solid #dcfce7;
   border-radius: 18px;
@@ -285,6 +291,7 @@
 
 .landing-profile-button {
   display: block;
+  margin-top: auto;
   width: 100%;
   background: #107D68;
   border: none;
@@ -333,6 +340,20 @@
   transform: translateY(-1px);
 }
 
+@media (max-width: 1191px) {
+  .landing-card {
+    flex-basis: calc((100% - 48px) / 3);
+    max-width: calc((100% - 48px) / 3);
+  }
+}
+
+@media (max-width: 917px) {
+  .landing-card {
+    flex-basis: calc((100% - 24px) / 2);
+    max-width: calc((100% - 24px) / 2);
+  }
+}
+
 @media (max-width: 768px) {
   .landing-header {
     padding: 14px 16px;
@@ -369,13 +390,22 @@
   }
 
   .landing-cards-container {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 16px;
   }
 
   .landing-card {
-    min-width: 0;
+    flex-basis: calc((100% - 16px) / 2);
+    max-width: calc((100% - 16px) / 2);
+    min-width: min(100%, 280px);
     padding: 22px;
+  }
+}
+
+@media (max-width: 611px) {
+  .landing-card {
+    flex-basis: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 }
 
@@ -430,7 +460,6 @@
   }
 
   .landing-cards-container {
-    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 

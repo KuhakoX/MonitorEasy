@@ -1,5 +1,9 @@
 import db from "../backend/bd/db.js";
-import { validarSuspensaoUsuario } from "../backend/adminPolicy.js";
+import {
+  validarExclusaoUsuario,
+  validarSuspensaoUsuario,
+} from "../backend/adminPolicy.js";
+import { removerArquivosMaterial } from "../backend/storage.js";
 
 const ADMIN_LOCK_ID = 21071;
 
@@ -161,6 +165,93 @@ export async function setUsuarioSuspension(idUsuario, suspenso, idAdministrador)
     );
 
     return atualizados[0];
+  });
+}
+
+export async function deleteAdminUser(idUsuario, idAdministrador) {
+  return withTransaction(async (connection) => {
+    await lockAdminChanges(connection);
+    const { rows } = await connection.query(
+      `
+        SELECT
+          id_usuario AS id,
+          nome,
+          email,
+          tipo_usuario AS "tipoUsuario",
+          administrador,
+          suspenso
+        FROM usuario
+        WHERE id_usuario = $1
+        FOR UPDATE
+      `,
+      [idUsuario],
+    );
+    const usuario = rows[0];
+
+    if (!usuario) {
+      return null;
+    }
+
+    const { rows: totalAdministradores } = await connection.query(`
+      SELECT COUNT(*)::integer AS total
+      FROM usuario
+      WHERE administrador = TRUE
+        AND suspenso = FALSE
+    `);
+    const erroPolitica = validarExclusaoUsuario({
+      idUsuario: Number(idUsuario),
+      idAdministrador,
+      administrador: usuario.administrador,
+      suspenso: usuario.suspenso,
+      administradoresAtivos: totalAdministradores[0].total,
+    });
+
+    if (erroPolitica) {
+      return { erro: erroPolitica };
+    }
+
+    if (usuario.tipoUsuario === "monitor") {
+      const { rows: arquivos } = await connection.query(
+        `
+          SELECT material.storage_path AS caminho
+          FROM monitor_material AS material
+          JOIN monitor ON monitor.id_monitor = material.monitor_id
+          WHERE monitor.usuario_id = $1
+            AND material.storage_path IS NOT NULL
+        `,
+        [idUsuario],
+      );
+      const { rows: fotos } = await connection.query(
+        `
+          SELECT foto_perfil_path AS caminho
+          FROM usuario_configuracao
+          WHERE usuario_id = $1
+            AND foto_perfil_path IS NOT NULL
+        `,
+        [idUsuario],
+      );
+      await removerArquivosMaterial([
+        ...arquivos.map((arquivo) => arquivo.caminho),
+        ...fotos.map((foto) => foto.caminho),
+      ]);
+    } else {
+      const { rows: fotos } = await connection.query(
+        `
+          SELECT foto_perfil_path AS caminho
+          FROM usuario_configuracao
+          WHERE usuario_id = $1
+            AND foto_perfil_path IS NOT NULL
+        `,
+        [idUsuario],
+      );
+      await removerArquivosMaterial(fotos.map((foto) => foto.caminho));
+    }
+
+    await connection.query("DELETE FROM usuario WHERE id_usuario = $1", [
+      idUsuario,
+    ]);
+
+    return usuario;
   });
 }
 

@@ -129,6 +129,10 @@ export async function criarUrlUploadMaterial(caminho) {
   return data.signedUrl;
 }
 
+export async function criarUrlUploadFotoPerfil(caminho) {
+  return criarUrlUploadMaterial(caminho);
+}
+
 export async function materialExiste(caminho) {
   const separador = caminho.lastIndexOf("/");
   const pasta = caminho.slice(0, separador);
@@ -177,10 +181,28 @@ export async function criarUrlPreviewMaterial(caminho) {
   return data.signedUrl;
 }
 
-export async function removerArquivoMaterial(caminho) {
-  const { error } = await getStorage().remove([caminho]);
+export async function criarUrlFotoPerfil(caminho) {
+  const { data, error } = await getStorage().createSignedUrl(caminho, 7200);
 
   if (error) {
     throw error;
   }
+
+  return data.signedUrl;
+}
+
+export async function removerArquivosMaterial(caminhos) {
+  if (caminhos.length === 0) {
+    return;
+  }
+
+  const { error } = await getStorage().remove(caminhos);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function removerArquivoMaterial(caminho) {
+  return removerArquivosMaterial([caminho]);
 }

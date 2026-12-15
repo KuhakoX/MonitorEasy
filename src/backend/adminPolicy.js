@@ -21,3 +21,21 @@ export function validarSuspensaoUsuario({
 
   return null;
 }
+
+export function validarExclusaoUsuario({
+  idUsuario,
+  idAdministrador,
+  administrador,
+  suspenso,
+  administradoresAtivos,
+}) {
+  if (idUsuario === idAdministrador) {
+    return "propria-conta";
+  }
+
+  if (administrador && !suspenso && administradoresAtivos <= 1) {
+    return "ultimo-administrador";
+  }
+
+  return null;
+}

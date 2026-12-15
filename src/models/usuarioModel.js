@@ -122,8 +122,10 @@ export async function getUsuarioAutenticado(idUsuario) {
         nome,
         email,
         tipo_usuario AS "tipoUsuario",
-        administrador
+        administrador,
+        c.foto_perfil_path AS "fotoPerfilPath"
       FROM usuario
+      LEFT JOIN usuario_configuracao c ON c.usuario_id = usuario.id_usuario
       WHERE id_usuario = $1
         AND suspenso = FALSE
       LIMIT 1
@@ -173,6 +175,7 @@ export async function getConfiguracoesUsuario(idUsuario) {
         u.email,
         u.tipo_usuario AS "tipoUsuario",
         c.biografia,
+        c.foto_perfil_path AS "fotoPerfilPath",
         COALESCE(
           (
             SELECT json_agg(
@@ -211,6 +214,42 @@ export async function getConfiguracoesUsuario(idUsuario) {
     biografia: usuario.biografia || "",
     materias: usuario.materias || [],
   };
+}
+
+export async function atualizarFotoPerfilPath(idUsuario, fotoPerfilPath) {
+  return withTransaction(async (connection) => {
+    const { rows: usuarios } = await connection.query(
+      "SELECT id_usuario FROM usuario WHERE id_usuario = $1 FOR UPDATE",
+      [idUsuario],
+    );
+
+    if (!usuarios[0]) {
+      return { encontrado: false };
+    }
+
+    const { rows: configuracoes } = await connection.query(
+      `
+        SELECT foto_perfil_path AS "fotoPerfilPath"
+        FROM usuario_configuracao
+        WHERE usuario_id = $1
+        FOR UPDATE
+      `,
+      [idUsuario],
+    );
+    const fotoAnterior = configuracoes[0]?.fotoPerfilPath || null;
+
+    await connection.query(
+      `
+        INSERT INTO usuario_configuracao (usuario_id, foto_perfil_path)
+        VALUES ($1, $2)
+        ON CONFLICT (usuario_id)
+        DO UPDATE SET foto_perfil_path = EXCLUDED.foto_perfil_path
+      `,
+      [idUsuario, fotoPerfilPath],
+    );
+
+    return { encontrado: true, fotoAnterior };
+  });
 }
 
 export async function atualizarConfiguracoesUsuario(
@@ -355,6 +394,7 @@ const monitorSelect = `
     m.id_monitor AS "monitorId",
     u.nome,
     u.email,
+    c.foto_perfil_path AS "fotoPerfilPath",
     legado.nome AS "materiaLegada",
     COALESCE(
       NULLIF(c.biografia, ''),
