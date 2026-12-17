@@ -1,14 +1,8 @@
-.foto-perfil {
+.avatar-usuario {
   align-items: center;
   border-radius: 50%;
   display: inline-flex;
   flex: 0 0 auto;
   justify-content: center;
   overflow: hidden;
-}
-
-.foto-perfil img {
-  height: 100%;
-  object-fit: cover;
-  width: 100%;
 }

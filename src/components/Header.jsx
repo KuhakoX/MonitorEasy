@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiFetch, lerRespostaApi } from "../lib/api";
-import FotoPerfil from "./FotoPerfil";
+import AvatarUsuario from "./AvatarUsuario";
 import icone from "../assets/icone.png";
 import "./Header.css";
 
@@ -24,48 +24,7 @@ function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const [usuarioLogado, setUsuarioLogado] = useState(buscarUsuarioLogado);
-  const [fotoPerfil, setFotoPerfil] = useState(null);
   const [menuAberto, setMenuAberto] = useState(false);
-
-  useEffect(() => {
-    let componenteAtivo = true;
-
-    async function atualizarUsuario() {
-      const usuario = buscarUsuarioLogado();
-      setUsuarioLogado(usuario);
-      setFotoPerfil(null);
-
-      if (!usuario?.id) {
-        return;
-      }
-
-      try {
-        const resposta = await apiFetch("/api/session");
-        const resultado = await lerRespostaApi(resposta);
-
-        if (!resposta.ok) {
-          throw new Error(resultado.error || "Não foi possível carregar a foto.");
-        }
-
-        if (
-          componenteAtivo &&
-          Number(resultado.usuario?.id) === Number(usuario.id)
-        ) {
-          setFotoPerfil(resultado.usuario.fotoPerfil || null);
-        }
-      } catch (error) {
-        console.error("Erro ao carregar foto no menu da conta:", error);
-      }
-    }
-
-    atualizarUsuario();
-    window.addEventListener("usuario-atualizado", atualizarUsuario);
-
-    return () => {
-      componenteAtivo = false;
-      window.removeEventListener("usuario-atualizado", atualizarUsuario);
-    };
-  }, []);
 
   async function fazerLogout() {
     try {
@@ -82,7 +41,6 @@ function Header() {
 
     localStorage.removeItem("usuarioLogado");
     setUsuarioLogado(null);
-    setFotoPerfil(null);
     setMenuAberto(false);
     navigate("/");
   }
@@ -106,11 +64,7 @@ function Header() {
             aria-controls="header-user-dropdown"
             onClick={() => setMenuAberto((aberto) => !aberto)}
           >
-            <FotoPerfil
-              foto={fotoPerfil}
-              nome={usuarioLogado.nome}
-              className="header-user-icon"
-            />
+            <AvatarUsuario nome={usuarioLogado.nome} className="header-user-icon" />
             <span>{nomeUsuario || usuarioLogado.email}</span>
           </button>
 

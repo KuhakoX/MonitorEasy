@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Room, RoomEvent, Track } from "livekit-client";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
-import FotoPerfil from "../../components/FotoPerfil";
+import AvatarUsuario from "../../components/AvatarUsuario";
 import QuadroColaborativo from "./VideoaulaBoard";
 import {
   applyBoardOperation,
@@ -50,19 +50,6 @@ function idImagemValido(valor) {
     valor.length <= 160 &&
     /^[a-zA-Z0-9._-]+$/.test(valor)
   );
-}
-
-function obterFotoPerfil(metadata) {
-  if (!metadata) {
-    return null;
-  }
-
-  try {
-    const dados = JSON.parse(metadata);
-    return typeof dados.fotoPerfil === "string" ? dados.fotoPerfil : null;
-  } catch {
-    return null;
-  }
 }
 
 async function enviarArquivoImagem(
@@ -114,8 +101,7 @@ function VideoTrack({ item, focused, onFocusToggle }) {
         aria-label={`Vídeo de ${item.nome}`}
       />
       <span className="videoaula-tile-name">
-        <FotoPerfil
-          foto={item.fotoPerfil}
+        <AvatarUsuario
           nome={item.nome}
           className="videoaula-tile-avatar"
         />
@@ -481,9 +467,6 @@ function VideoaulaSala({ id }) {
             participantes.map(({ participante, local }) => ({
               id: participante.identity,
               nome: local ? "Você" : participante.name || participante.identity,
-              fotoPerfil: local
-                ? dadosToken.fotoPerfil || null
-                : obterFotoPerfil(participante.metadata),
             })),
           );
           setTelaCompartilhada(
@@ -503,9 +486,6 @@ function VideoaulaSala({ id }) {
                   sid: publicacao.trackSid,
                   nome: local ? "Você" : participante.name || participante.identity,
                   local,
-                  fotoPerfil: local
-                    ? dadosToken.fotoPerfil || null
-                    : obterFotoPerfil(participante.metadata),
                   compartilhandoTela:
                     publicacao.source === Track.Source.ScreenShare,
                 })),
@@ -617,7 +597,6 @@ function VideoaulaSala({ id }) {
                 {
                   id: `${Date.now()}-${Math.random()}`,
                   nome: participante?.name || participante?.identity || "Participante",
-                  fotoPerfil: obterFotoPerfil(participante?.metadata),
                   texto: recebido.texto,
                 },
               ]);
@@ -992,8 +971,7 @@ function VideoaulaSala({ id }) {
               <ul>
                 {participantes.map((participante) => (
                   <li key={participante.id}>
-                    <FotoPerfil
-                      foto={participante.fotoPerfil}
+                    <AvatarUsuario
                       nome={participante.nome}
                       className="videoaula-participant-avatar"
                     />
@@ -1006,8 +984,7 @@ function VideoaulaSala({ id }) {
               {mensagens.map((item) => (
                 <p className="videoaula-message" key={item.id}>
                   <span className="videoaula-message-author">
-                    <FotoPerfil
-                      foto={item.fotoPerfil}
+                    <AvatarUsuario
                       nome={item.nome}
                       className="videoaula-message-avatar"
                     />

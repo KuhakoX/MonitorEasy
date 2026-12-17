@@ -5,9 +5,6 @@ import {
   buscarSessao,
   baixarMaterialMonitor,
   buscarConfiguracoesUsuario,
-  criarUploadFotoPerfil,
-  confirmarUploadFotoPerfil,
-  excluirFotoPerfil,
   cadastrarAulaMonitor,
   cadastroPublicoDesativado,
   confirmarMaterialMonitor,
@@ -58,24 +55,6 @@ router.post("/login", verificarOrigem, loginUsuario);
 router.get("/session", exigirAutenticacao, buscarSessao);
 router.post("/logout", verificarOrigem, logoutUsuario);
 router.get("/usuarios/:id/configuracoes", exigirAutenticacao, buscarConfiguracoesUsuario);
-router.post(
-  "/usuarios/:id/foto-perfil",
-  verificarOrigem,
-  exigirAutenticacao,
-  criarUploadFotoPerfil,
-);
-router.post(
-  "/usuarios/:id/foto-perfil/:uploadId/confirm",
-  verificarOrigem,
-  exigirAutenticacao,
-  confirmarUploadFotoPerfil,
-);
-router.delete(
-  "/usuarios/:id/foto-perfil",
-  verificarOrigem,
-  exigirAutenticacao,
-  excluirFotoPerfil,
-);
 router.put(
   "/usuarios/:id/configuracoes",
   verificarOrigem,

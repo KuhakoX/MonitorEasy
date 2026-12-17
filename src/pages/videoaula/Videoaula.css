@@ -416,12 +416,14 @@
 
 .videoaula-message {
   display: grid;
+  width: 100%;
   gap: 4px;
   margin: 0;
   overflow-wrap: anywhere;
   color: #d7e0eb;
   font-size: 13px;
   line-height: 1.5;
+  text-align: left;
 }
 
 .videoaula-message strong {
@@ -434,6 +436,7 @@
   align-items: center;
   display: flex;
   gap: 7px;
+  justify-content: flex-start;
 }
 
 .videoaula-message-avatar {

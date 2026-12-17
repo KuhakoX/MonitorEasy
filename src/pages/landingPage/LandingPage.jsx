@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
-import FotoPerfil from "../../components/FotoPerfil";
+import AvatarUsuario from "../../components/AvatarUsuario";
 import RatingStars from "../../components/RatingStars";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
 import { ordenarMonitoresPorAvaliacao } from "./ordenarMonitores.js";
@@ -14,7 +14,6 @@ function LandingPage() {
   const [materiaSelecionadaId, setMateriaSelecionadaId] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [avisoFotos, setAvisoFotos] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const monitoresOrdenados = useMemo(
     () => ordenarMonitoresPorAvaliacao(monitores),
@@ -35,7 +34,6 @@ function LandingPage() {
 
         setCarregando(true);
         setErro("");
-        setAvisoFotos(false);
         return Promise.all([
           apiFetch(`/api/monitores${filtro}`),
           apiFetch("/api/materias"),
@@ -71,9 +69,6 @@ function LandingPage() {
           const { dadosMonitores, dadosMaterias } = dados;
           setMonitores(dadosMonitores);
           setMaterias(dadosMaterias);
-          setAvisoFotos(
-            dadosMonitores.some((monitor) => monitor.fotoPerfilIndisponivel),
-          );
         }
       })
       .catch((error) => {
@@ -174,22 +169,11 @@ function LandingPage() {
             </div>
           )}
 
-          {!carregando && !erro && avisoFotos && (
-            <div className="landing-feedback landing-feedback-warning" role="status">
-              Alguns dados de foto não puderam ser carregados. Os monitores estão
-              disponíveis e as iniciais serão exibidas no lugar das fotos.
-            </div>
-          )}
-
           {!carregando && !erro && monitores.length > 0 && (
             <div className="landing-cards-container">
               {monitoresOrdenados.map((monitor) => (
                 <div className="landing-card" key={monitor.id}>
-                  <FotoPerfil
-                    foto={monitor.fotoPerfil}
-                    nome={monitor.nome}
-                    className="landing-avatar"
-                  />
+                  <AvatarUsuario nome={monitor.nome} className="landing-avatar" />
 
                   <h3>{monitor.nome}</h3>
 

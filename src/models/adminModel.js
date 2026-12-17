@@ -63,10 +63,8 @@ export async function getAdminUsuarios() {
         u.email,
         u.tipo_usuario AS "tipoUsuario",
         u.administrador,
-        u.suspenso,
-        c.foto_perfil_path AS "fotoPerfilPath"
+        u.suspenso
       FROM usuario u
-      LEFT JOIN usuario_configuracao c ON c.usuario_id = u.id_usuario
       ORDER BY u.nome
     `,
   );
@@ -223,30 +221,9 @@ export async function deleteAdminUser(idUsuario, idAdministrador) {
         `,
         [idUsuario],
       );
-      const { rows: fotos } = await connection.query(
-        `
-          SELECT foto_perfil_path AS caminho
-          FROM usuario_configuracao
-          WHERE usuario_id = $1
-            AND foto_perfil_path IS NOT NULL
-        `,
-        [idUsuario],
+      await removerArquivosMaterial(
+        arquivos.map((arquivo) => arquivo.caminho),
       );
-      await removerArquivosMaterial([
-        ...arquivos.map((arquivo) => arquivo.caminho),
-        ...fotos.map((foto) => foto.caminho),
-      ]);
-    } else {
-      const { rows: fotos } = await connection.query(
-        `
-          SELECT foto_perfil_path AS caminho
-          FROM usuario_configuracao
-          WHERE usuario_id = $1
-            AND foto_perfil_path IS NOT NULL
-        `,
-        [idUsuario],
-      );
-      await removerArquivosMaterial(fotos.map((foto) => foto.caminho));
     }
 
     await connection.query("DELETE FROM usuario WHERE id_usuario = $1", [

@@ -5,7 +5,6 @@ import {
   registerStudentForLesson,
 } from "../models/videoClassModel.js";
 import { podeEntrarNaVideoaula } from "../backend/videoClassAccess.js";
-import { criarUrlFotoPerfil } from "../backend/storage.js";
 
 function validarId(id) {
   const numero = Number(id);
@@ -145,14 +144,10 @@ export async function criarTokenVideoaula(req, res) {
     }
 
     const sala = `monitoreasy-aula-${aula.id}`;
-    const fotoPerfil = req.usuario.fotoPerfilPath
-      ? await criarUrlFotoPerfil(req.usuario.fotoPerfilPath)
-      : null;
     const token = new AccessToken(livekitApiKey, livekitApiSecret, {
       identity: String(req.usuario.id),
       name: req.usuario.nome,
       ttl: "2h",
-      metadata: JSON.stringify({ fotoPerfil }),
     });
     token.addGrant({
       roomJoin: true,
@@ -170,7 +165,6 @@ export async function criarTokenVideoaula(req, res) {
     return res.status(200).json({
       url: livekitUrl,
       token: await token.toJwt(),
-      fotoPerfil,
       aula: {
         id: aula.id,
         monitorId: aula.monitorId,

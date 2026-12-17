@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
-import FotoPerfil from "../../components/FotoPerfil";
+import AvatarUsuario from "../../components/AvatarUsuario";
 import RatingStars from "../../components/RatingStars";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
 import "./Admin.css";
@@ -595,8 +595,7 @@ function Admin() {
                         return (
                           <article className="admin-user-row" key={usuario.id}>
                             <div className="admin-user-profile">
-                              <FotoPerfil
-                                foto={usuario.fotoPerfil}
+                              <AvatarUsuario
                                 nome={usuario.nome}
                                 className="admin-user-avatar"
                               />
