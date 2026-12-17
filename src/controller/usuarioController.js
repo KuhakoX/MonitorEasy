@@ -47,7 +47,10 @@ import {
   validarArquivoFotoPerfil,
   validarDadosFotoPerfil,
 } from "../backend/profilePhotoValidation.js";
-import { incluirUrlFotoPerfil } from "../backend/profilePhoto.js";
+import {
+  incluirUrlFotoPerfil,
+  incluirUrlFotoPerfilOpcional,
+} from "../backend/profilePhoto.js";
 import { randomUUID } from "node:crypto";
 
 function materialPublico(material) {
@@ -508,9 +511,17 @@ export async function listarMonitores(req, res) {
       materiaId === undefined ? undefined : Number(materiaId),
     );
 
-    return res.status(200).json(
-      await Promise.all(monitores.map(incluirUrlFotoPerfil)),
+    const monitoresPublicos = await Promise.all(
+      monitores.map((monitor) =>
+        incluirUrlFotoPerfilOpcional(monitor, (error) =>
+          console.error(
+            `Erro ao gerar URL da foto do monitor ${monitor.id}: ${detalhesErroStorage(error)}`,
+          ),
+        ),
+      ),
     );
+
+    return res.status(200).json(monitoresPublicos);
   } catch (error) {
     console.error("Erro ao listar monitores:", error);
 

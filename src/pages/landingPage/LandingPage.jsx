@@ -14,6 +14,7 @@ function LandingPage() {
   const [materiaSelecionadaId, setMateriaSelecionadaId] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+  const [avisoFotos, setAvisoFotos] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const monitoresOrdenados = useMemo(
     () => ordenarMonitoresPorAvaliacao(monitores),
@@ -34,6 +35,7 @@ function LandingPage() {
 
         setCarregando(true);
         setErro("");
+        setAvisoFotos(false);
         return Promise.all([
           apiFetch(`/api/monitores${filtro}`),
           apiFetch("/api/materias"),
@@ -69,6 +71,9 @@ function LandingPage() {
           const { dadosMonitores, dadosMaterias } = dados;
           setMonitores(dadosMonitores);
           setMaterias(dadosMaterias);
+          setAvisoFotos(
+            dadosMonitores.some((monitor) => monitor.fotoPerfilIndisponivel),
+          );
         }
       })
       .catch((error) => {
@@ -166,6 +171,13 @@ function LandingPage() {
           {!carregando && !erro && monitores.length === 0 && (
             <div className="landing-feedback">
               Nenhum monitor cadastrado ainda.
+            </div>
+          )}
+
+          {!carregando && !erro && avisoFotos && (
+            <div className="landing-feedback landing-feedback-warning" role="status">
+              Alguns dados de foto não puderam ser carregados. Os monitores estão
+              disponíveis e as iniciais serão exibidas no lugar das fotos.
             </div>
           )}
 
