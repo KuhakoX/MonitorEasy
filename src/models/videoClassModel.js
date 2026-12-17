@@ -138,29 +138,21 @@ export async function cancelStudentRegistration(idAula, idMonitor, idAluno) {
   });
 }
 
-export async function getLessonAccess(idAula, idUsuario) {
+export async function getLessonAccess(idAula) {
   const { rows } = await db.query(
     `
       SELECT
         ca.id_calendario AS id,
         ca.titulo,
-        ca.data_hora AS "dataHora",
         dono.id_usuario AS "monitorId",
-        dono.nome AS "monitorNome",
-        dono.tipo_usuario AS "monitorTipo",
-        EXISTS (
-          SELECT 1
-          FROM calendario_participante cp
-          WHERE cp.calendario_id = ca.id_calendario
-            AND cp.usuario_id = $2
-        ) AS inscrito
+        dono.nome AS "monitorNome"
       FROM calendario ca
       INNER JOIN monitor m ON m.id_monitor = ca.monitor_id
       INNER JOIN usuario dono ON dono.id_usuario = m.usuario_id
       WHERE ca.id_calendario = $1
       LIMIT 1
     `,
-    [idAula, idUsuario],
+    [idAula],
   );
 
   return rows[0] || null;

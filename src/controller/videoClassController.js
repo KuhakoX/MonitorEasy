@@ -100,7 +100,7 @@ export async function criarTokenVideoaula(req, res) {
   }
 
   try {
-    const aula = await getLessonAccess(Number(req.params.id), req.usuario.id);
+    const aula = await getLessonAccess(Number(req.params.id));
 
     if (!aula) {
       return res.status(404).json({ error: "Aula não encontrada." });
@@ -109,13 +109,10 @@ export async function criarTokenVideoaula(req, res) {
     if (
       !podeEntrarNaVideoaula({
         usuarioId: req.usuario.id,
-        tipoUsuario: req.usuario.tipoUsuario,
-        monitorId: aula.monitorId,
-        inscrito: aula.inscrito,
       })
     ) {
       return res.status(403).json({
-        error: "Somente o monitor responsável e os alunos inscritos podem entrar.",
+        error: "Entre na sua conta para acessar a videoaula.",
       });
     }
 

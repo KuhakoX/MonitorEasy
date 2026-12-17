@@ -1790,9 +1790,7 @@ function PerfilMonitor() {
                 </p>
               )}
 
-              {(ehDonoDoPerfil ||
-                (usuarioAtual?.tipoUsuario?.trim().toLowerCase() === "aluno" &&
-                  aulaDetalhes.inscrito)) && (
+              {usuarioAtual && (
                 <button
                   type="button"
                   className="perfil-monitor-video-button"
