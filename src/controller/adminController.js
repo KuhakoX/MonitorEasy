@@ -9,6 +9,7 @@ import {
 } from "../models/adminModel.js";
 import { createUsuario, getMaterias } from "../models/usuarioModel.js";
 import { validarNovoUsuarioAdministrativo } from "../backend/adminUserValidation.js";
+import { incluirUrlFotoPerfil } from "../backend/profilePhoto.js";
 
 function validarId(id) {
   const valor = Number(id);
@@ -74,7 +75,12 @@ export async function alterarStatusMateria(req, res) {
 
 export async function listarUsuariosAdministrativos(req, res) {
   try {
-    return res.status(200).json(await getAdminUsuarios());
+    const usuarios = await getAdminUsuarios();
+    const usuariosPublicos = await Promise.all(
+      usuarios.map(incluirUrlFotoPerfil),
+    );
+
+    return res.status(200).json(usuariosPublicos);
   } catch (error) {
     console.error("Erro ao listar usuarios administrativos:", error);
     return res.status(500).json({ error: "Erro interno no servidor." });

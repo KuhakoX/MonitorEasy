@@ -170,9 +170,9 @@
 }
 
 .landing-cards-container {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
 }
 
@@ -199,9 +199,7 @@
 .landing-card {
   box-sizing: border-box;
   display: flex;
-  flex: 0 1 calc((100% - 72px) / 4);
   flex-direction: column;
-  max-width: calc((100% - 72px) / 4);
   background: #ffffff;
   border: 1px solid #dcfce7;
   border-radius: 18px;
@@ -341,16 +339,14 @@
 }
 
 @media (max-width: 1191px) {
-  .landing-card {
-    flex-basis: calc((100% - 48px) / 3);
-    max-width: calc((100% - 48px) / 3);
+  .landing-cards-container {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 917px) {
-  .landing-card {
-    flex-basis: calc((100% - 24px) / 2);
-    max-width: calc((100% - 24px) / 2);
+  .landing-cards-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -393,19 +389,18 @@
     gap: 16px;
   }
 
+  .landing-cards-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .landing-card {
-    flex-basis: calc((100% - 16px) / 2);
-    max-width: calc((100% - 16px) / 2);
-    min-width: min(100%, 280px);
     padding: 22px;
   }
 }
 
 @media (max-width: 611px) {
-  .landing-card {
-    flex-basis: 100%;
-    max-width: 100%;
-    min-width: 0;
+  .landing-cards-container {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

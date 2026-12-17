@@ -178,9 +178,11 @@ com limite de 10 MB e tipos de arquivo permitidos. Aplique as migrações com
 `npx supabase db push` antes de usar esses recursos.
 
 A migração `20261215194500_add_profile_photos.sql` adiciona o caminho privado
-da foto de perfil às configurações da conta. Fotos JPG, PNG e WebP de até 5 MB
-usam o bucket privado existente; o backend valida o conteúdo e gera URLs
-temporárias para exibição.
+da foto de perfil às configurações da conta. Alunos, monitores e contas com
+permissão administrativa podem alterar a própria foto em Configurações. Fotos
+JPG, PNG e WebP de até 5 MB usam o bucket privado existente; o backend valida o
+conteúdo e gera URLs temporárias para exibição, inclusive na lista administrativa
+de usuários.
 
 Configure `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente local do
 backend e nas variáveis do projeto Vercel. A chave de serviço não deve ser

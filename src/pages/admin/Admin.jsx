@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
+import FotoPerfil from "../../components/FotoPerfil";
 import RatingStars from "../../components/RatingStars";
 import { apiFetch, lerRespostaApi } from "../../lib/api";
 import "./Admin.css";
@@ -593,25 +594,32 @@ function Admin() {
 
                         return (
                           <article className="admin-user-row" key={usuario.id}>
-                            <div className="admin-user-info">
-                              <strong>{usuario.nome}</strong>
-                              <span>{usuario.email}</span>
-                              <div>
-                                <span className="admin-role">
-                                  {usuario.tipoUsuario === "monitor" ? "Monitor" : "Aluno"}
-                                </span>
-                                {usuario.administrador && (
-                                  <span className="admin-role">Administrador</span>
-                                )}
-                                <span
-                                  className={
-                                    usuario.suspenso
-                                      ? "admin-status suspended"
-                                      : "admin-status active"
-                                  }
-                                >
-                                  {usuario.suspenso ? "Suspenso" : "Ativo"}
-                                </span>
+                            <div className="admin-user-profile">
+                              <FotoPerfil
+                                foto={usuario.fotoPerfil}
+                                nome={usuario.nome}
+                                className="admin-user-avatar"
+                              />
+                              <div className="admin-user-info">
+                                <strong>{usuario.nome}</strong>
+                                <span>{usuario.email}</span>
+                                <div>
+                                  <span className="admin-role">
+                                    {usuario.tipoUsuario === "monitor" ? "Monitor" : "Aluno"}
+                                  </span>
+                                  {usuario.administrador && (
+                                    <span className="admin-role">Administrador</span>
+                                  )}
+                                  <span
+                                    className={
+                                      usuario.suspenso
+                                        ? "admin-status suspended"
+                                        : "admin-status active"
+                                    }
+                                  >
+                                    {usuario.suspenso ? "Suspenso" : "Ativo"}
+                                  </span>
+                                </div>
                               </div>
                             </div>
                             <div className="admin-user-actions">

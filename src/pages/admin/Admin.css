@@ -302,6 +302,22 @@
   min-width: 0;
 }
 
+.admin-user-profile {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+}
+
+.admin-user-avatar {
+  background: #dcfce7;
+  color: #166534;
+  font-size: 17px;
+  font-weight: 700;
+  height: 48px;
+  width: 48px;
+}
+
 .admin-user-info > strong {
   color: #14532d;
 }

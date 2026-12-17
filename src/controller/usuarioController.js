@@ -47,6 +47,7 @@ import {
   validarArquivoFotoPerfil,
   validarDadosFotoPerfil,
 } from "../backend/profilePhotoValidation.js";
+import { incluirUrlFotoPerfil } from "../backend/profilePhoto.js";
 import { randomUUID } from "node:crypto";
 
 function materialPublico(material) {
@@ -89,17 +90,6 @@ function validarDonoDaConta(req, res) {
   }
 
   return true;
-}
-
-async function incluirUrlFotoPerfil(dados) {
-  const { fotoPerfilPath, ...dadosPublicos } = dados;
-
-  return {
-    ...dadosPublicos,
-    fotoPerfil: fotoPerfilPath
-      ? await criarUrlFotoPerfil(fotoPerfilPath)
-      : null,
-  };
 }
 
 export function cadastroPublicoDesativado(req, res) {

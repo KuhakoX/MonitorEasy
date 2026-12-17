@@ -58,14 +58,16 @@ export async function getAdminUsuarios() {
   const { rows } = await db.query(
     `
       SELECT
-        id_usuario AS id,
-        nome,
-        email,
-        tipo_usuario AS "tipoUsuario",
-        administrador,
-        suspenso
-      FROM usuario
-      ORDER BY nome
+        u.id_usuario AS id,
+        u.nome,
+        u.email,
+        u.tipo_usuario AS "tipoUsuario",
+        u.administrador,
+        u.suspenso,
+        c.foto_perfil_path AS "fotoPerfilPath"
+      FROM usuario u
+      LEFT JOIN usuario_configuracao c ON c.usuario_id = u.id_usuario
+      ORDER BY u.nome
     `,
   );
 
